@@ -869,7 +869,103 @@ lemma zeta_pow_three_eq_alt (s : ℂ) (hs : 1 < s.re) :
     riemannZeta s ^ 3 =
     LSeries (fun n ↦
       ∑ dm ∈ n.divisors ×ˢ n.divisors with dm.1 ^ 2 * dm.2 = n, τ (dm.2 ^ 2)) s := by
-  sorry
+  rw [zeta_pow_three_eq' s hs]
+  let sqInd : ArithmeticFunction ℂ :=
+    ⟨fun n ↦ if n ≠ 0 ∧ IsSquare n then 1 else 0, by simp⟩
+  have h2s : 1 < (2 * s).re := by simp; linarith
+  have hsq_eq : riemannZeta (2 * s) = LSeries (↗sqInd) s := by
+    rw [← LSeries_zeta_eq_riemannZeta h2s]
+    unfold LSeries
+    symm
+    refine tsum_eq_tsum_of_ne_zero_bij
+      (fun d : {d : ℕ // LSeries.term (↗(ζ : ArithmeticFunction ℂ)) (2 * s) d ≠ 0} ↦ d.1 ^ 2)
+      ?_ ?_ ?_
+    · intro a b hab
+      exact Subtype.ext (Nat.pow_left_injective (by decide : 2 ≠ 0) hab)
+    · intro n hn
+      simp only [Function.mem_support, ne_eq] at hn
+      have hn0 : n ≠ 0 := fun h ↦ hn (by simp [h, LSeries.term])
+      have hsq : IsSquare n := by
+        by_contra h
+        exact hn (by simp [LSeries.term, hn0, sqInd, h])
+      obtain ⟨d, hd⟩ := hsq
+      have hd0 : d ≠ 0 := by rintro rfl; exact hn0 (by simp [hd])
+      have hd_supp : LSeries.term (↗(ζ : ArithmeticFunction ℂ)) (2 * s) d ≠ 0 := by
+        rw [LSeries.term_of_ne_zero hd0]
+        simp [natCoe_apply, hd0]
+      exact ⟨⟨d, hd_supp⟩, by simp [sq, hd]⟩
+    · intro d
+      have hd0 : d.1 ≠ 0 := fun h ↦ d.2 (by simp [h, LSeries.term])
+      have hd2 : d.1 ^ 2 ≠ 0 := pow_ne_zero 2 hd0
+      rw [LSeries.term_of_ne_zero hd0, LSeries.term_of_ne_zero hd2]
+      have hsq : IsSquare (d.1 ^ 2) := ⟨d.1, sq d.1⟩
+      have hnum : sqInd (d.1 ^ 2) = 1 := by simp [sqInd, hd0, hsq]
+      have hzeta : ((ζ d.1 : ℕ) : ℂ) = 1 := by simp [zeta_apply, hd0]
+      rw [hnum, hzeta]
+      congr 1
+      rw [Nat.cast_pow, ← Complex.cpow_natCast (d.1 : ℂ) 2, ← Complex.cpow_mul]
+      · simp
+      · simp [Complex.mul_im, ← Complex.ofReal_natCast, Complex.log_im,
+          Complex.arg_ofReal_of_nonneg (Nat.cast_nonneg _), Real.pi_pos]
+      · simp [Complex.mul_im, ← Complex.ofReal_natCast, Complex.log_im,
+          Complex.arg_ofReal_of_nonneg (Nat.cast_nonneg _), Real.pi_nonneg]
+  have hsq_summ : LSeriesSummable (↗sqInd) s := by
+    refine Summable.of_norm_bounded ((LSeriesSummable_zeta_iff.mpr hs).norm) fun n ↦ ?_
+    by_cases hn : n = 0
+    · simp [hn, LSeries.term]
+    rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn, norm_div, norm_div]
+    gcongr
+    simp only [sqInd, ArithmeticFunction.coe_mk, zeta_apply, hn, ↓reduceIte,
+      Nat.cast_one, norm_one]
+    split_ifs <;> simp
+  have htau_summ : LSeriesSummable (↗(tauSq : ArithmeticFunction ℂ)) s := by
+    refine Summable.of_norm_bounded ((LSeries_d_summable 3 hs).norm) fun n ↦ ?_
+    by_cases hn : n = 0
+    · simp [hn, LSeries.term]
+    rw [LSeries.term_of_ne_zero hn, LSeries.term_of_ne_zero hn, norm_div, norm_div]
+    gcongr
+    change ‖((tauSq n : ℕ) : ℂ)‖ ≤ ‖((d 3 n : ℕ) : ℂ)‖
+    simp only [Complex.norm_natCast, Nat.cast_le]
+    exact tau_sq_le_d_three n
+  have htau_bridge : LSeries (fun n : ℕ ↦ ((τ (n ^ 2) : ℕ) : ℂ)) s =
+      LSeries (↗(tauSq : ArithmeticFunction ℂ)) s := by
+    apply LSeries_congr
+    intro _ _
+    rfl
+  rw [hsq_eq, htau_bridge, ← LSeries_mul' hsq_summ htau_summ]
+  apply LSeries_congr
+  intro n hn
+  rw [ArithmeticFunction.mul_apply,
+    ← Finset.sum_subset (Finset.filter_subset (fun x : ℕ × ℕ ↦ IsSquare x.1) n.divisorsAntidiagonal)]
+  · symm
+    refine Finset.sum_nbij (fun dm : ℕ × ℕ ↦ (dm.1 ^ 2, dm.2)) ?_ ?_ ?_ ?_
+    · intro dm hdm
+      simp only [Finset.mem_filter, Finset.mem_product, Nat.mem_divisors,
+        Nat.mem_divisorsAntidiagonal] at hdm ⊢
+      exact ⟨⟨hdm.2, hn⟩, ⟨dm.1, sq dm.1⟩⟩
+    · intro a ha b hb hab
+      simp only [Prod.mk.injEq] at hab
+      exact Prod.ext (Nat.pow_left_injective (by decide : 2 ≠ 0) hab.1) hab.2
+    · intro x hx
+      simp only [Finset.mem_coe, Finset.mem_filter, Nat.mem_divisorsAntidiagonal] at hx
+      obtain ⟨⟨hxm, _⟩, ⟨d, hd⟩⟩ := hx
+      have hd2 : d ^ 2 = x.1 := by rw [sq, hd]
+      have hdm : d ^ 2 * x.2 = n := by rw [hd2, hxm]
+      refine ⟨(d, x.2), ?_, Prod.ext hd2 rfl⟩
+      simp only [Finset.mem_coe, Finset.mem_filter, Finset.mem_product, Nat.mem_divisors]
+      exact ⟨⟨⟨⟨d * x.2, by rw [← hdm]; ring⟩, hn⟩, ⟨⟨d ^ 2, by rw [← hdm, mul_comm]⟩, hn⟩⟩, hdm⟩
+    · intro dm hdm
+      simp only [Finset.mem_filter, Finset.mem_product, Nat.mem_divisors] at hdm
+      have hd0 : dm.1 ≠ 0 := by
+        intro h0
+        rw [h0] at hdm
+        simp at hdm
+      have hsq : IsSquare (dm.1 ^ 2) := ⟨dm.1, sq dm.1⟩
+      simp [sqInd, hd0, hsq, tauSq]
+      rfl
+  · intro x hx hnot
+    simp only [Finset.mem_filter, not_and] at hnot
+    simp [sqInd, hnot hx]
 
 @[blueprint
   "two_pow_omega_le_sigma_zero"
