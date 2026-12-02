@@ -4,10 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Arend Mellendijk
 -/
 
-import Mathlib.NumberTheory.Primorial
-import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Selberg
+module
+
+public import Mathlib.NumberTheory.Primorial
+public import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Selberg
 /-!
 # Bounds for the Selberg sieve
 This file proves a number of results to help bound `Sieve.selbergSum`
@@ -24,7 +26,7 @@ open scoped Nat ArithmeticFunction BigOperators Classical ArithmeticFunction.zet
   ArithmeticFunction.omega
 open BoundingSieve SelbergSieve
 
-noncomputable section
+@[expose] public noncomputable section
 namespace Sieve
 
 lemma prodDistinctPrimes_squarefree (s : Finset ℕ) (h : ∀ p ∈ s, p.Prime) :
@@ -51,12 +53,12 @@ lemma primorial_squarefree (n : ℕ) : Squarefree (primorial n) := by
 
 theorem zeta_pos_of_prime : ∀ (p : ℕ), Nat.Prime p → (0:ℝ) < (↑ζ:ArithmeticFunction ℝ) p := by
   intro p hp
-  rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, if_neg (Nat.Prime.ne_zero hp)]
+  rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, ite_eq_right (Nat.Prime.ne_zero hp)]
   norm_num
 
 theorem zeta_lt_self_of_prime : ∀ (p : ℕ), Nat.Prime p → (↑ζ:ArithmeticFunction ℝ) p < (p:ℝ) := by
   intro p hp
-  rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, if_neg (Nat.Prime.ne_zero hp)]
+  rw [ArithmeticFunction.natCoe_apply, ArithmeticFunction.zeta_apply, ite_eq_right (Nat.Prime.ne_zero hp)]
   norm_num;
   exact Nat.succ_le_iff.mp (Nat.Prime.two_le hp)
 
@@ -198,7 +200,7 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
       ∀ p , Nat.factorization (i a ha) p = if hp : p ∈ d.primeFactors then a p hp else 0 := by
     intro a ha p
     by_cases hp : p ∈ d.primeFactors
-    · rw [dif_pos hp, Nat.factorization_prod, Finset.sum_apply',
+    · rw [dite_eq_left hp, Nat.factorization_prod, Finset.sum_apply',
         Finset.sum_eq_single ⟨p, hp⟩, Nat.factorization_pow, Finsupp.smul_apply,
         Nat.Prime.factorization_self (Nat.prime_of_mem_primeFactorsList <| List.mem_toFinset.mp hp)]
       · ring
@@ -215,7 +217,7 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
         exact h (Finset.mem_attach _ _)
       · exact fun q _ => pow_ne_zero _ (ne_of_gt (Nat.pos_of_mem_primeFactorsList
           (List.mem_toFinset.mp q.2)))
-    · rw [dif_neg hp]
+    · rw [dite_eq_right hp]
       by_cases hpp : p.Prime
       swap
       · apply Nat.factorization_eq_zero_of_not_prime _ hpp
@@ -242,11 +244,11 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
     intro a ha
     rw [Finset.mem_filter, Nat.mem_divisors, ←Nat.factorization_le_iff_dvd hd.ne_zero
       (hi_ne_zero a ha),← Nat.factorization_le_iff_dvd (hi_ne_zero a ha) (pow_ne_zero _ hd.ne_zero)]
-    constructor; constructor
+    refine ⟨⟨?_, ?_⟩, ?_⟩
     · rw [Finsupp.le_iff]; intro p _
       rw [hfact_i a ha]
       by_cases hp : p ∈ d.primeFactors
-      · rw [dif_pos hp]
+      · rw [dite_eq_left hp]
         rw [Nat.factorization_pow, Finsupp.smul_apply]
         simp_rw [Finset.mem_pi, Finset.mem_Icc] at ha
         trans (M • 1)
@@ -256,12 +258,12 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
           rw [Nat.mem_primeFactors_of_ne_zero hd.ne_zero] at hp
           rw [←Nat.Prime.dvd_iff_one_le_factorization hp.1 hd.ne_zero]
           exact hp.2
-      · rw [dif_neg hp]; norm_num
+      · rw [dite_eq_right hp]; norm_num
     · apply pow_ne_zero _ hd.ne_zero
     · rw [Finsupp.le_iff]; intro p hp
       rw [Nat.support_factorization] at hp
       rw [hfact_i a ha]
-      rw [dif_pos hp]
+      rw [dite_eq_left hp]
       trans 1
       · exact hd.natFactorization_le_one p
       simp_rw [Finset.mem_pi, Finset.mem_Icc] at ha
@@ -287,7 +289,7 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
     apply_fun Nat.factorization at hiab
     ext p hp
     obtain hiabp := DFunLike.ext_iff.mp hiab p
-    rw [hfact_i a ha, hfact_i b hb, dif_pos hp, dif_pos hp] at hiabp
+    rw [hfact_i a ha, hfact_i b hb, dite_eq_left hp, dite_eq_left hp] at hiabp
     exact hiabp
 
   have i_surj : ∀ (b : ℕ), b ∈ (d^M).divisors.filter (d ∣ ·) → ∃ a ha, i a ha = b := by
@@ -317,8 +319,8 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
     rw [hfact_i (fun p _ => (Nat.factorization b) p) h p]
     rw [Finset.mem_filter, Nat.mem_divisors] at hb
     by_cases hp : p ∈ d.primeFactors
-    · rw [dif_pos hp]
-    · rw [dif_neg hp, eq_comm, Nat.factorization_eq_zero_iff, ←or_assoc]
+    · rw [dite_eq_left hp]
+    · rw [dite_eq_right hp, eq_comm, Nat.factorization_eq_zero_iff, ←or_assoc]
       rw [Nat.mem_primeFactors] at hp
       left
       push Not at hp
@@ -397,7 +399,7 @@ theorem selbergBoundingSum_ge_sum_div (s : SelbergSieve) (hP : ∀ p:ℕ, p.Prim
     · have hm_ne_zero : m ≠ 0 := by
         exact ne_of_gt <| Nat.succ_le_iff.mp hm.1
       use ∏ p ∈ m.primeFactors, p
-      constructor; constructor; constructor
+      refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
       · apply prod_primes_dvd_of_dvd <;> intro p hp
         · apply hP p <| Nat.prime_of_mem_primeFactors hp
           trans (m:ℝ)
@@ -413,7 +415,7 @@ theorem selbergBoundingSum_ge_sum_div (s : SelbergSieve) (hP : ∀ p:ℕ, p.Prim
             exact Nat.prod_primeFactors_dvd m
           exact hm.2
         apply le_of_lt; norm_cast
-      constructor; constructor
+      refine ⟨⟨?_, ?_⟩, ?_⟩
       · rw [←Nat.factorization_le_iff_dvd _ hprod_ne_zero, Nat.factorization_pow]
         · intro p
           have hy_mul_prod_nonneg : 0 ≤ ⌊s.level⌋₊ * (Nat.factorization (∏ p ∈ m.primeFactors, p)) p := by
@@ -481,7 +483,7 @@ theorem boundingSum_ge_sum (s : SelbergSieve) (hnu : s.nu = (ζ : ArithmeticFunc
       simp only [ArithmeticFunction.pdiv_apply, ArithmeticFunction.natCoe_apply,
         ArithmeticFunction.zeta_apply, Nat.cast_ite, CharP.cast_eq_zero, Nat.cast_one,
         ArithmeticFunction.id_apply]
-      rw [if_neg, one_div]
+      rw [ite_eq_right, one_div]
       · apply inv_lt_one_of_one_lt₀; norm_cast
         exact hpp.one_lt
       exact hpp.ne_zero

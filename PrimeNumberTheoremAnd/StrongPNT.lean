@@ -1,15 +1,19 @@
-import Architect
-import Mathlib.Algebra.Lie.OfAssociative
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-import Mathlib.Analysis.CStarAlgebra.Classes
-import Mathlib.Analysis.Complex.HasPrimitives
-import Mathlib.Data.Rat.Cast.OfScientific
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.Analysis.Complex.BorelCaratheodory
-import PrimeNumberTheoremAnd.MediumPNT
+module
 
-open Nat Filter Set Function Complex Real ComplexConjugate MeasureTheory
+public import Architect
+public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.Complex.HasPrimitives
+public import Mathlib.Data.Rat.Cast.OfScientific
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.RingTheory.SimpleRing.Principal
+public import Mathlib.Analysis.Complex.BorelCaratheodory
+public import PrimeNumberTheoremAnd.MediumPNT
+
+@[expose] public section
+
+open Nat Filter Topology Set Function Complex Real ComplexConjugate MeasureTheory
 
 open ArithmeticFunction (vonMangoldt)
 
@@ -30,10 +34,19 @@ local notation "ψ" => ChebyshevPsi
 @[blueprint "AnalyticOn.norm_le_of_norm_le_on_sphere"
   (title := "AnalyticOn.norm-le-of-norm-le-on-sphere")
   (statement := /--
-    An application of the Maximum modulus principle.
+    An application of the maximum modulus principle.
+
+    Let $r\leq R$. If $f$ is analytic on $\overline{\mathbb{D}_R}$ and $\|f(z)\|\leq C$ for all $z$
+    on the boundary of $\overline{\mathbb{D}_r}$, then $\|f(z)\|\leq C$
+    for all $z$ in $\overline{\mathbb{D}_r}$.
   -/)
   (proof := /--
-    This is standard in the literature.
+    By the mean value theorem for holomorphic functions, we know that for any
+    $z$ in $\overline{\mathbb{D}_r}$, one has
+    $$f(z)=\frac{1}{2\pi}\int_0^{2\pi}f(z+re^{i\theta})\,d\theta.$$
+    Thus,
+    $$|f(z)|\leq\frac{1}{2\pi}\int_0^{2\pi}|f(z+re^{i\theta})|\,d\theta
+    \leq\max_{\theta\in[0,2\pi)}|f(z+re^{i\theta})|\leq C.$$
   -/)
   (latexEnv := "lemma")]
 lemma AnalyticOn.norm_le_of_norm_le_on_sphere {C r R : ℝ} {f : ℂ → ℂ} {w : ℂ}
@@ -59,41 +72,52 @@ lemma AnalyticOn.norm_le_of_norm_le_on_sphere {C r R : ℝ} {f : ℂ → ℂ} {w
 @[blueprint "borelCaratheodory'"
   (title := "borelCaratheodory'")
   (statement := /--
-    An application of
-    \begin{verbatim}
-      Complex.borelCaratheodory_zero.
-    \end{verbatim}
+    An application of \texttt{Complex.borelCaratheodory\_zero}.
+
+    Let $0<M$ and $0<r<R$ with $f$ analytic on $\mathbb{D}_R$ with $f(0)=0$ s.t. for all $|z|<R$
+    we have $\mathfrak{R}(f(z))\leq M$. Then for all $|z|\leq r$ we have
+    $$|f(z)|\leq\frac{2Mr}{R-r}.$$
   -/)
   (proof := /--
-    This is standard in the literature.
+    Let
+    $$f_M(z)=\frac{f(z)/z}{2M-f(z)}.$$
+    Note that $2M-f(z)\neq 0$ because
+    $\Re (2M-f(z))=2M-\Re f(z)\geq M>0$. Additionally, since
+    $f(z)$ has a zero at $0$, we know that $f(z)/z$ is analytic
+    on $|z|\leq R'$ for all $r<R'<R$. Likewise, $f_M(z)$ is analytic on
+    $|z|\leq R'$.
+    Now note that $|f(z)|\leq|2M-f(z)|$ since $\Re f(z)\leq M$.
+    Thus we have that
+    $$|f_M(z)|=\frac{|f(z)|/|z|}{|2M-f(z)|}
+      \leq\frac{1}{|z|}.$$
+    Now by the maximum modulus principle, we know the maximum of
+    $|f_M|$ must occur on the boundary where $|z|=R'$. Thus,
+    $|f_M(z)|\leq 1/R'$ for all $|z|\leq R'$. So for $|z|=r$ we
+    have
+    $$|f_M(z)|=\frac{|f(z)|/r}{|2M-f(z)|}\leq\frac{1}{R'}
+    \qquad\implies\qquad R'\,|f(z)|\leq r\,|2M-f(z)|\leq 2Mr+r\,|f(z)|.$$
+    Which by algebraic manipulation gives
+    $$|f(z)|\leq\frac{2Mr}{R'-r}.$$
+    Once more, by the maximum modulus principle, we know the
+    maximum of $|f|$ must occur on the boundary $|z|=r$.
+    Now by taking the limit $R'\to R$, the desired result immediately follows.
   -/)
   (latexEnv := "theorem")]
 theorem borelCaratheodory' {M r R : ℝ} {f : ℂ → ℂ} {z : ℂ}
-    (Mpos : 0 < M) (Rpos : 0 < R) (hyp_r : r < R)
+    (Mpos : 0 < M) (rpos : 0 < r) (hyp_r : r < R)
     (analytic : AnalyticOn ℂ f (Metric.ball 0 R))
     (zeroAtZero : f 0 = 0)
     (realPartBounded : ∀ z ∈ Metric.ball 0 R, (f z).re ≤ M)
     (hyp_z : z ∈ Metric.closedBall 0 r) :
     ‖f z‖ ≤ (2 * M * r) / (R - r) := by
-  have h_borelCaratheodory : ∀ ε > 0, ‖f z‖ ≤ (2 * (M + ε) * ‖z‖) / (R - ‖z‖) := by
-    intro ε εpos;
-    apply Complex.borelCaratheodory_zero;
-    exacts [by linarith, analytic.differentiableOn,
-      fun z hz => by rw [Set.mem_setOf_eq]; linarith [realPartBounded z hz],
-      Rpos, by exact Metric.mem_ball.mpr (lt_of_le_of_lt (Metric.mem_closedBall.mp hyp_z) hyp_r),
-      zeroAtZero]
-  have h_limit : ‖f z‖ ≤ (2 * M * ‖z‖) / (R - ‖z‖) := by
-    have h_limit : Filter.Tendsto (fun ε => (2 * (M + ε) * ‖z‖) / (R - ‖z‖))
-        (nhdsWithin 0 (Set.Ioi 0)) (nhds ((2 * M * ‖z‖) / (R - ‖z‖))) := by
-      refine tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' ?_ _ _ (by ring_nf))
-      exact Continuous.div_const
-        ((continuous_const.mul (continuous_const.add continuous_id)).mul continuous_const) _
-    refine le_of_tendsto_of_tendsto tendsto_const_nhds h_limit ?_
-    exact Filter.eventually_of_mem self_mem_nhdsWithin fun ε hε => h_borelCaratheodory ε hε
-  rw [mem_closedBall_iff_norm, sub_zero] at hyp_z
-  refine le_trans h_limit ?_;
-  gcongr
-  exact mul_nonneg (mul_nonneg (zero_le_two) (le_of_lt Mpos)) (le_trans (norm_nonneg z) hyp_z)
+  simp only [Metric.mem_closedBall, dist_zero_right] at hyp_z
+  refine le_trans (Complex.borelCaratheodory_zero
+    Mpos (AnalyticOn.differentiableOn analytic) ?_ (by linarith) ?_ zeroAtZero) ?_
+  · intro z hz
+    simp only [mem_ofPred_eq, realPartBounded z hz]
+  · simp only [Metric.mem_ball, dist_zero_right]
+    linarith
+  · gcongr
 
 
 
@@ -167,7 +191,7 @@ lemma DerivativeBound {M r r' R : ℝ} {f : ℂ → ℂ} {z : ℂ}
   · exact le_of_eq (by ring)
   · intro z' hz'
     rw [smul_eq_mul, norm_mul]
-    grw[borelCaratheodory' Mpos (by grind) r'_lt_R analytic_f f_zero_at_zero  re_f_le_M
+    grw[borelCaratheodory' Mpos (by grind) r'_lt_R analytic_f f_zero_at_zero re_f_le_M
       (Metric.sphere_subset_closedBall hz')]
     suffices ‖(z' - z)⁻¹ ^ 2‖ ≤ 1 / (r' - r) ^ 2 by
       grw [this]
@@ -205,7 +229,7 @@ theorem BorelCaratheodoryDeriv {M r R : ℝ} {f : ℂ → ℂ} {z : ℂ}
     (hyp_z : z ∈ Metric.closedBall 0 r) :
     ‖deriv f z‖ ≤ 16 * M * R ^ 2 / (R - r) ^ 3 := by
   have hr' : 2 * M * ((R + r) / 2) ^ 2 / ((R - (R + r) / 2) * ((R + r) / 2 - r) ^ 2) =
-      4 * M * (R + r) ^ 2 / (R - r) ^ 3 := by field_simp; ring
+      4 * M * (R + r) ^ 2 / (R - r) ^ 3 := by ring_nf; field_simp; ring_nf
   calc ‖deriv f z‖
     _ ≤ 4 * M * (R + r) ^ 2 / (R - r) ^ 3 := hr' ▸
       DerivativeBound Mpos rpos (by linarith) (by linarith)
@@ -297,7 +321,7 @@ theorem LogOfAnalyticFunction {r R : ℝ} {B : ℂ → ℂ}
       simp only [H, sub_self, Complex.exp_zero, one_div] at hc
       rw [div_eq_iff (Bnonzero z (Metric.ball_subset_closedBall hz)), mul_comm] at hc
       rw [← Complex.norm_exp, ← norm_div, div_eq_mul_inv]
-      exact enorm_eq_iff_norm_eq.mp (congrArg enorm hc)
+      exact eNorm_eq_iff_norm_eq.mp (congrArg eNorm hc)
     intro z hz
     have hBz := Bnonzero z (Metric.ball_subset_closedBall hz)
     have hB0 := Bnonzero 0 (by norm_num; linarith)
@@ -355,7 +379,7 @@ lemma finiteSetOfZeros_mono {r : ℝ} {f : ℂ → ℂ}
     (SetOfZeros r f).Finite := by
   apply Set.Finite.subset finiteZeros
   unfold SetOfZeros
-  refine setOf_subset_setOf.mpr ?_
+  refine ofPred_subset_ofPred.mpr ?_
   intro z hz
   exact ⟨by linarith, hz.2⟩
 
@@ -512,7 +536,7 @@ lemma CfAnalytic {r R : ℝ} {f : ℂ → ℂ}
         filter_upwards [hhWeq.2, hhWanalytic.continuousAt.eventually_ne hhWne_zero] with z hz hz'
         by_cases h : z = w
         · subst h
-          rw [dif_pos w_in_zeros]
+          rw [dite_eq_left w_in_zeros]
           congr 1
           exact hhWeq.1
         · have z_not_in : z ∉ SetOfZeros r f := by
@@ -520,7 +544,7 @@ lemma CfAnalytic {r R : ℝ} {f : ℂ → ℂ}
             have hfz : f z = 0 := hmem.2
             rw [hz] at hfz
             exact absurd hfz (mul_ne_zero (pow_ne_zero _ (sub_ne_zero_of_ne h)) hz')
-          rw [dif_neg z_not_in, hz]
+          rw [dite_eq_right z_not_in, hz]
           have hw_mem : w ∈ finite_zeros_mono.toFinset :=
             finite_zeros_mono.mem_toFinset.mpr w_in_zeros
           rw [Finset.prod_eq_prod_sdiff_singleton_mul hw_mem
@@ -627,7 +651,7 @@ lemma BlaschkeOfZero {r R : ℝ} {f : ℂ → ℂ}
       (∏ ρ ∈ (finiteSetOfZeros_mono r_lt_one finiteZeros).toFinset,
         (R / ‖ρ‖) ^ (analyticOrderNatAt f ρ)) := by
   have zero_not_zero : ¬(0 ∈ SetOfZeros r f) := by
-    apply notMem_setOf_iff.mpr
+    apply notMem_ofPred_iff.mpr
     simp only [norm_zero, not_and]
     intro r
     exact mem_support.mp hf_neq_zero_at_zero
@@ -666,11 +690,11 @@ lemma norm_fOfZero_le_norm_BlaschkeOfZero {r R : ℝ} {f : ℂ → ℂ}
   rw [BlaschkeOfZero r_pos r_lt_one r_lt_R finiteZeros hf_neq_zero_at_zero, ← mul_one ‖f 0‖]
   refine mul_le_mul (by rw[mul_one]) ?_ (zero_le_one) (mul_nonneg (norm_nonneg (f 0)) zero_le_one)
   rw [← Finset.prod_const_one (s := (finiteSetOfZeros_mono r_lt_one finiteZeros).toFinset)]
-  apply Finset.prod_le_prod
+  apply Finset.prod_le_prod₀
   · intro ρ hρ
     exact zero_le_one
   · intro ρ hρ
-    simp only [SetOfZeros, Finite.mem_toFinset, mem_setOf_eq] at hρ
+    simp only [SetOfZeros, Finite.mem_toFinset, mem_ofPred_eq] at hρ
     apply one_le_pow₀
     rw[one_le_div]
     · linarith
@@ -717,7 +741,7 @@ lemma DiskBound {B r R : ℝ} {f : ℂ → ℂ} {z : ℂ}
   intro w hw
   rw[mem_sphere_iff_norm, sub_zero] at hw
   have hw_not_in : ¬(w ∈ SetOfZeros r f) := by
-    apply notMem_setOf_iff.mpr
+    apply notMem_ofPred_iff.mpr
     intro le_r
     linarith
   have Bf_eq_f_at_w : ‖BlaschkeB r R f w‖ = ‖f w‖ := by
@@ -816,7 +840,7 @@ lemma BlaschkeNonzero {r R : ℝ} {f : ℂ → ℂ}
     intro ρ hρ
     apply pow_ne_zero
     norm_num [ sub_eq_zero, Complex.ext_iff ];
-    simp only [SetOfZeros, Finite.mem_toFinset, mem_setOf_eq] at hρ
+    simp only [SetOfZeros, Finite.mem_toFinset, mem_ofPred_eq] at hρ
     rw [ eq_div_iff ] <;> norm_num [ Complex.normSq, Complex.norm_def ] at *;
     · rw [Real.sqrt_lt' (by linarith)] at hz_norm_lt_R
       rw [ Real.sqrt_le_iff ] at hρ
@@ -882,7 +906,7 @@ theorem ZerosBound {B r R : ℝ} {f : ℂ → ℂ}
         rw [Finset.prod_pow_eq_pow_sum]
     _ ≤ ∏ ρ ∈ (finiteSetOfZeros_mono r_lt_one finiteZeros).toFinset,
         (R / ‖ρ‖) ^ analyticOrderNatAt f ρ := by
-      apply Finset.prod_le_prod
+      apply Finset.prod_le_prod₀
       · intro ρ _
         exact pow_nonneg (div_nonneg (le_of_lt R_pos) (le_of_lt r_pos)) _
       · intro ρ hρ
@@ -1103,7 +1127,7 @@ theorem FinalBound {B r' r R' R : ℝ} {f : ℂ → ℂ} {z : ℂ}
     rw [norm_div, RCLike.norm_natCast]
     apply div_le_div_of_nonneg_left (Nat.cast_nonneg _) hpos
     simp only [Set.mem_sdiff, Metric.mem_closedBall, dist_zero_right, SetOfZeros,
-      Finite.mem_toFinset, mem_setOf_eq] at hρ hz
+      Finite.mem_toFinset, mem_ofPred_eq] at hρ hz
     rw [norm_sub_rev]
     calc R ^ 2 / R' - R'
         ≤ ‖↑R ^ 2 / conj ρ‖ - ‖z‖ := by
@@ -1174,8 +1198,8 @@ theorem FinalBound {B r' r R' R : ℝ} {f : ℂ → ℂ} {z : ℂ}
       · simp only [differentiableAt_fun_id, differentiableAt_const, DifferentiableAt.fun_sub]
     unfold BlaschkeB Cf
     simp only [rFiniteZeros, ↓reduceDIte, dite_eq_ite, ite_mul, ← logDeriv_apply, ← sum1, ← sum2]
-    rw [← logDeriv_prod blaschke_prod_ne hDiff_blaschke,
-      ← logDeriv_prod ?_ hDiff_sub,
+    rw [← logDeriv_fun_prod blaschke_prod_ne hDiff_blaschke,
+      ← logDeriv_fun_prod ?_ hDiff_sub,
       ← logDeriv_mul _ fz_ne (Finset.prod_ne_zero_iff.mpr blaschke_prod_ne)
         ((hfAnalytic z (Metric.closedBall_subset_closedBall r'_lt_one.le hz.1)).differentiableAt)
         (DifferentiableAt.fun_finsetProd hDiff_blaschke),
@@ -1189,7 +1213,7 @@ theorem FinalBound {B r' r R' R : ℝ} {f : ℂ → ℂ} {z : ℂ}
         (R - w * (starRingEnd ℂ) ρ / R) ^ analyticOrderNatAt f ρ) / ∏ ρ ∈ rFiniteZeros.toFinset,
         (w - ρ) ^ analyticOrderNatAt f ρ := by
         filter_upwards [(isOpen_compl_iff.mpr rFiniteZeros.isClosed).mem_nhds zNotInZeros]
-          with w hw using by rw [if_neg hw]; ring
+          with w hw using by rw [ite_eq_right hw]; ring
       simp only [logDeriv, Pi.div_apply]
       congr 1
       · apply Filter.EventuallyEq.deriv_eq h_eq
@@ -1213,8 +1237,8 @@ variable {α R : Type*} [SeminormedCommRing R] [NormMulClass R] [NormOneClass R]
  {f : α → R} {x : R}
 
 lemma HasProd.nnnorm (hfx : HasProd f x) : HasProd (‖f ·‖₊) ‖x‖₊ := by
-  simp only [HasProd, ← nnnorm_prod, SummationFilter.unconditional_filter] at ⊢ hfx
-  exact hfx.nnnorm
+  simp only [HasProd, ← nnNorm_prod, SummationFilter.unconditional_filter] at ⊢ hfx
+  exact hfx.nnNorm
 
 theorem Multipliable.nnnorm (hf : Multipliable f) : Multipliable (‖f ·‖₊) :=
   let ⟨x, hx⟩ := hf; ⟨‖x‖₊, hx.nnnorm⟩
@@ -1249,16 +1273,16 @@ lemma ZetaFixedLowerBound (t : ℝ) :
   have h₁ : 1 < ((3 : ℂ) / 2).re := by norm_num
   have h₂ : 1 < (3 : ℂ).re := by norm_num
   have h₃ : 1 < (3 / 2 + I * (t : ℂ)).re := by norm_num
-  rw [nnnorm_div, ge_iff_le,
-    div_le_iff₀ (nnnorm_pos.mpr (riemannZeta_ne_zero_of_one_le_re (by norm_num))),
+  rw [nnNorm_div, ge_iff_le,
+    div_le_iff₀ (nnNorm_pos.mpr (riemannZeta_ne_zero_of_one_le_re (by norm_num))),
     ← riemannZeta_eulerProduct_tprod h₁, ← riemannZeta_eulerProduct_tprod h₂,
     ← riemannZeta_eulerProduct_tprod h₃, (mp h₁).nnnorm_tprod, (mp h₂).nnnorm_tprod,
     (mp h₃).nnnorm_tprod, ← (mp h₃).nnnorm.tprod_mul (mp h₁).nnnorm]
   refine (mp h₂).nnnorm.tprod_le_tprod (fun p ↦ ?_) ((mp h₃).nnnorm.mul (mp h₁).nnnorm)
-  simp only [nnnorm_inv, ← mul_inv]
+  simp only [nnNorm_inv, ← mul_inv]
   have hfact : ‖1 - (p : ℂ) ^ (-3 : ℂ)‖₊ =
       ‖1 + (p : ℂ) ^ ((-3 : ℂ) / 2)‖₊ * ‖1 - (p : ℂ) ^ (-((3 : ℂ) / 2))‖₊ := by
-    rw [← nnnorm_mul]; congr 1; ring_nf; rw [← Complex.cpow_nat_mul]; ring_nf
+    rw [← nnNorm_mul]; congr 1; ring_nf; rw [← Complex.cpow_nat_mul]; ring_nf
   have hne : ∀ {s : ℂ}, 1 < s.re → (1 - (p : ℂ) ^ (-s)) ≠ 0 :=
     fun hs ↦ Complex.one_sub_prime_cpow_ne_zero p.2 hs
   rw [inv_le_inv₀, hfact]
@@ -1394,7 +1418,7 @@ theorem GlobalBound
     ‖ζ (s + 3 / 2 + I * t)‖ ≤ 7 + 2 * |t| := by
   have sReLB : -1 ≤ s.re := by linarith [abs_le.mp ((Complex.abs_re_le_norm s).trans hs)]
   have hz : s + 3 / 2 + I * ↑t ∈ {s | 0 < s.re ∧ s ≠ 1} := by
-    simp only [ne_eq, Complex.ext_iff, one_re, one_im, not_and, mem_setOf_eq, add_re, div_ofNat_re,
+    simp only [ne_eq, Complex.ext_iff, one_re, one_im, not_and, mem_ofPred_eq, add_re, div_ofNat_re,
       re_ofNat, mul_re, I_re, ofReal_re, zero_mul, I_im, ofReal_im, mul_zero, sub_self, add_zero,
       add_im, div_ofNat_im, im_ofNat, zero_div, mul_im, one_mul, zero_add]
     refine ⟨by linarith, fun hs => ?_⟩
@@ -1536,7 +1560,7 @@ theorem LogDerivZetaFinalBound {r' r R' R : ℝ} (r'_pos : 0 < r') (r'_lt_r : r'
       analyticOrderNatAt f ρ / (z - ρ)‖ ≤ (16 * r ^ 2 / (r - r') ^ 3 +
       1 / ((R ^ 2 / R' - R') * Real.log (R / R'))) * (C * Real.log |t|) := by
   have one_lt_zeta_div : (1 : ℝ) < ‖ζ ((3 / 2) : ℝ)‖₊ / ‖ζ (3 : ℝ)‖₊ := by
-    rw [coe_nnnorm, coe_nnnorm,
+    rw [coe_nnNorm, coe_nnNorm,
       one_lt_div (norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by norm_num)))]
     exact norm_zeta_strict_mono_ofReal (by linarith) (by linarith)
   have hzd : (1 : ℝ) < (‖ζ (3 / 2)‖₊ / ‖ζ 3‖₊ : ℝ) := by
@@ -1587,14 +1611,14 @@ theorem LogDerivZetaFinalBound {r' r R' R : ℝ} (r'_pos : 0 < r') (r'_lt_r : r'
       refine mul_le_mul (GlobalBound (le_trans hz' R_lt_one.le) ht) ?_
         (one_div_nonneg.mpr (norm_nonneg _)) (by linarith)
       rw [one_div_le (norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by norm_num))), one_div,
-        inv_div, ← toReal_coe_nnnorm, ENNReal.coe_toReal, ← NNReal.coe_div, ← nnnorm_div]
+        inv_div, ← toReal_coe_nnNorm, ENNReal.coe_toReal, ← NNReal.coe_div, ← nnNorm_div]
       · exact_mod_cast ZetaFixedLowerBound t
-      · simp only [coe_nnnorm, ← norm_div, norm_pos_iff, div_ne_zero_iff]
+      · simp only [coe_nnNorm, ← norm_div, norm_pos_iff, div_ne_zero_iff]
         exact ⟨riemannZeta_ne_zero_of_one_lt_re (by norm_num),
           riemannZeta_ne_zero_of_one_lt_re (by norm_num)⟩
     have ghz : z ∈ Metric.closedBall (0 : ℂ) r' \ SetOfZeros R' g := by
       simp only [Set.mem_sdiff, Metric.mem_closedBall, _root_.dist_zero_right, SetOfZeros,
-        mem_setOf_eq, not_and, g_def, Pi.div_apply, div_eq_zero_iff, not_or] at ⊢ hz
+        mem_ofPred_eq, not_and, g_def, Pi.div_apply, div_eq_zero_iff, not_or] at ⊢ hz
       exact ⟨hz.1, fun hz' => ⟨hz.2 hz', f0nonzero⟩⟩
     have gFinalBound := FinalBound one_lt_B r'_pos r'_lt_r r_lt_one r_lt_R' R'_lt_R R_lt_one
       gAnalytic g0_eq_one gFiniteZeros gBound ghz
@@ -1608,18 +1632,18 @@ theorem LogDerivZetaFinalBound {r' r R' R : ℝ} (r'_pos : 0 < r') (r'_lt_r : r'
         congr 1
         · simp only [g_def', deriv_div_const, div_div_div_cancel_right₀ f0nonzero]
         · refine Finset.sum_congr rfl fun ρ hρ => ?_
-          rw [div_left_inj', Nat.cast_inj, g_def', analyticOrderNatAt_fun_div_const f0nonzero]
+          rw [div_left_inj₀, Nat.cast_inj, g_def', analyticOrderNatAt_fun_div_const f0nonzero]
           · simp only [f]
             refine AnalyticAt.comp (analyticAt_riemannZeta ?_)
               (AnalyticAt.add (AnalyticAt.add analyticAt_id analyticAt_const)
                 (AnalyticAt.mul analyticAt_const analyticAt_const))
             simp only [SetOfZeros, Complex.ext_iff, zero_re, zero_im, Finite.mem_toFinset, add_re,
-              mem_setOf_eq, ne_eq, div_ofNat_re, re_ofNat, mul_re, I_re, ofReal_re, zero_mul,
+              mem_ofPred_eq, ne_eq, div_ofNat_re, re_ofNat, mul_re, I_re, ofReal_re, zero_mul,
               I_im, ofReal_im, mul_zero, sub_self, add_zero, one_re, add_im, div_ofNat_im, im_ofNat,
               zero_div, mul_im, one_mul, zero_add, one_im, not_and] at ⊢ hρ
             exact ifInStripNotOne (le_trans hρ.1 r_lt_one.le)
           · simp only [SetOfZeros, Set.mem_sdiff, Metric.mem_closedBall, _root_.dist_zero_right,
-              mem_setOf_eq, not_and, Finite.mem_toFinset] at hz hρ
+              mem_ofPred_eq, not_and, Finite.mem_toFinset] at hz hρ
             intro h; rw [sub_eq_zero] at h; rw [h] at hz
             exact (hz.2 (le_trans hρ.1 r_lt_R'.le)) hρ.2
       · refine mul_le_mul (by rfl) h1 (Real.log_nonneg one_lt_B.le)
@@ -1635,7 +1659,7 @@ theorem LogDerivZetaFinalBound {r' r R' R : ℝ} (r'_pos : 0 < r') (r'_lt_r : r'
         (log_le_log zero_lt_two (RCLike.ofReal_le_ofReal.mp ht)))))
     rw [← Real.log_mul (by linarith) (by linarith),
       log_le_log_iff (by linarith) (mul_pos (by linarith) (by linarith))]
-    simp only [← mul_assoc, B_def, coe_nnnorm]
+    simp only [← mul_assoc, B_def, coe_nnNorm]
     exact mul_le_mul_of_nonneg_right (by linarith) (div_nonneg (norm_nonneg _) (norm_nonneg _))
 
 
@@ -1774,7 +1798,7 @@ lemma SumBoundI :
     exact ⟨by linarith, by linarith⟩
   set z : ℂ := δ - 1 / 2 with hz
   have hz' : z ∈ Metric.closedBall (0 : ℂ) r' \ SetOfZeros R' f := by
-    simp only [SetOfZeros, f, Set.mem_sdiff, Metric.mem_closedBall, dist_zero_right, mem_setOf_eq,
+    simp only [SetOfZeros, f, Set.mem_sdiff, Metric.mem_closedBall, dist_zero_right, mem_ofPred_eq,
       not_and]
     refine ⟨le_of_lt (lt_trans hd' (by linarith)), fun _ => riemannZeta_ne_zero_of_one_lt_re ?_⟩
     simp only [add_re, div_ofNat_re, re_ofNat, mul_re, I_re, ofReal_re, zero_mul, I_im, ofReal_im,
@@ -1790,11 +1814,11 @@ lemma SumBoundI :
     refine Finset.sum_nbij' (fun ρ => ρ - (3 / 2 + I * t)) (fun ρ => ρ + (3 / 2 + I * t))
       (fun ρ hρ => ?_) (fun ρ hρ => ?_) (fun ρ hρ => by ring_nf) (fun ρ hρ => by ring_nf)
       (fun ρ hρ => ?_)
-    · simp only [Set.Finite.mem_toFinset, SetOfZeros, ZeroWindow, Set.mem_setOf_eq] at hρ ⊢
+    · simp only [Set.Finite.mem_toFinset, SetOfZeros, ZeroWindow, Set.mem_ofPred_eq] at hρ ⊢
       refine ⟨?_, ?_⟩
       · simp only [r, hρ.2]
       · simp only [add_assoc, sub_add_cancel, hρ.1]
-    · simp only [Set.Finite.mem_toFinset, SetOfZeros, ZeroWindow, Set.mem_setOf_eq] at hρ ⊢
+    · simp only [Set.Finite.mem_toFinset, SetOfZeros, ZeroWindow, Set.mem_ofPred_eq] at hρ ⊢
       refine ⟨?_, ?_⟩
       · simp only [← add_assoc, hρ.2]
       · simp only [add_sub_cancel_right, r, hρ.1]
@@ -1866,7 +1890,7 @@ lemma ShiftTwoBound :
   simp only [ofReal_mul, ofReal_ofNat, sub_re, re_sum, ← mul_assoc, mul_comm]
   rw [sub_eq_add_neg, le_add_iff_nonneg_left]
   refine Finset.sum_nonneg (fun ρ hρ => ?_); simp only [ZeroWindow, ofReal_mul, ofReal_ofNat,
-    Finite.mem_toFinset, mem_setOf_eq] at hρ
+    Finite.mem_toFinset, mem_ofPred_eq] at hρ
   have hρ_re: ρ.re ≤ 1 := by
     by_contra hre; simp only [not_le] at hre
     exact riemannZeta_ne_zero_of_one_lt_re hre hρ.1
@@ -1955,7 +1979,7 @@ lemma ShiftOneBound :
   have hρre : ρ.re < 1 := lt_of_not_ge fun h => riemannZeta_ne_zero_of_one_le_re h hρzero
   have ρ_ne_one : ρ ≠ 1 := by rintro rfl; simp only [one_re, lt_self_iff_false] at hρre
   have analyticOnNhdZeta : AnalyticOnNhd ℂ ζ {z : ℂ | z ≠ 1} := by
-    intro z hz; simp only [ne_eq, mem_setOf_eq] at hz
+    intro z hz; simp only [ne_eq, mem_ofPred_eq] at hz
     exact DifferentiableOn.analyticAt (s := {z : ℂ | z ≠ 1})
       (fun z' hz' => (differentiableAt_riemannZeta hz').differentiableWithinAt)
       ((isOpen_ne).mem_nhds hz)
@@ -1966,7 +1990,7 @@ lemma ShiftOneBound :
       one_mul, zero_add, zero_div]
     refine div_nonneg (mul_nonneg (by positivity) ?_) (normSq_nonneg _)
     by_contra h; push Not at h
-    simp only [ZeroWindow, Finite.mem_toFinset, mem_setOf_eq] at hρ'
+    simp only [ZeroWindow, Finite.mem_toFinset, mem_ofPred_eq] at hρ'
     exact riemannZeta_ne_zero_of_one_le_re (by linarith [hd.1]) hρ'.1
   by_cases hρZt : ρ ∈ finiteZeros.toFinset
   · have obvious : C * log |t| ≤ (7 + C) * log |t| := mul_le_mul (by linarith) (by rfl)
@@ -1992,9 +2016,9 @@ lemma ShiftOneBound :
         (AnalyticOnNhd.eqOn_zero_of_preconnected_of_eventuallyEq_zero analyticOnNhdZeta (z₀ := ρ)
         ((isConnected_compl_singleton_of_one_lt_rank ?_ 1).isPreconnected) ?_ ?_ ?_))⟩
       · simp only [rank_real_complex, one_lt_ofNat]
-      · simp only [ne_eq, mem_setOf_eq, ρ_ne_one, not_false_eq_true]
+      · simp only [ne_eq, mem_ofPred_eq, ρ_ne_one, not_false_eq_true]
       · simp only [EventuallyEq, Pi.zero_apply, h]
-      · simp only [ne_eq, mem_setOf_eq, OfNat.ofNat_ne_one, not_false_eq_true]
+      · simp only [ne_eq, mem_ofPred_eq, OfNat.ofNat_ne_one, not_false_eq_true]
     · simp only [← add_sub_assoc, neg_le_sub_iff_le_add, le_add_iff_nonneg_left]
       refine Finset.sum_nonneg (fun ρ' hρ' => hTermNonneg ?_)
       simp only [Finset.mem_sdiff] at hρ'
@@ -2008,7 +2032,7 @@ lemma ShiftOneBound :
         have explicitEstimate : 4 ≤ 7 * Real.log 2 := by linarith [Real.log_two_gt_d9]
         exact le_trans h1 (le_trans explicitEstimate ((mul_le_mul_iff_of_pos_left ofNat_pos').mpr
           (Real.log_le_log ofNat_pos' ht)))
-      simp only [ZeroWindow, Finite.mem_toFinset, mem_setOf_eq, hρzero, true_and, not_le] at hρZt
+      simp only [ZeroWindow, Finite.mem_toFinset, mem_ofPred_eq, hρzero, true_and, not_le] at hρZt
       rw [← Complex.re_add_im ρ, hρim] at hρZt
       ring_nf at hρZt
       have : - (3 : ℂ) / 2 + ρ.re = (((ρ.re - 3 / 2) : ℝ) : ℂ) := by
@@ -2457,7 +2481,7 @@ lemma SumBoundII :
       add_zero, mul_comm, add_comm]
   set Z : ℂ := z.re - 3 / 2 with hZ
   have hZ' : Z ∈ Metric.closedBall (0 : ℂ) r' \ SetOfZeros R' f := by
-    simp only [SetOfZeros, f, Set.mem_sdiff, Metric.mem_closedBall, dist_zero_right, mem_setOf_eq,
+    simp only [SetOfZeros, f, Set.mem_sdiff, Metric.mem_closedBall, dist_zero_right, mem_ofPred_eq,
       not_and, hZ]
     ring_nf
     refine ⟨?_, fun _ => ?_⟩
@@ -2481,11 +2505,11 @@ lemma SumBoundII :
     refine Finset.sum_nbij' (fun ρ => ρ - (3 / 2 + I * t)) (fun ρ => ρ + (3 / 2 + I * t))
       (fun ρ hρ => ?_) (fun ρ hρ => ?_) (fun ρ hρ => by ring_nf) (fun ρ hρ => by ring_nf)
       (fun ρ hρ => ?_)
-    · simp only [Set.Finite.mem_toFinset, SetOfZeros, ZeroWindow, Set.mem_setOf_eq] at hρ ⊢
+    · simp only [Set.Finite.mem_toFinset, SetOfZeros, ZeroWindow, Set.mem_ofPred_eq] at hρ ⊢
       refine ⟨?_, ?_⟩
       · simp only [r, hρ.2]
       · simp only [add_assoc, sub_add_cancel, hρ.1]
-    · simp only [Set.Finite.mem_toFinset, SetOfZeros, ZeroWindow, Set.mem_setOf_eq] at hρ ⊢
+    · simp only [Set.Finite.mem_toFinset, SetOfZeros, ZeroWindow, Set.mem_ofPred_eq] at hρ ⊢
       refine ⟨?_, ?_⟩
       · simp only [← add_assoc, hρ.2]
       · simp only [add_sub_cancel_right, r, hρ.1]
@@ -2521,7 +2545,7 @@ lemma GapSize (t : ℝ) (ht : |t| ≥ 3)
     (z : ℂ) (hzRe : z.re ∈ Icc (1 - DeltaT t / 3) (3 / 2))
     (ρ : ℂ) (hρ : ρ ∈ ZeroWindow t) :
     ‖z - ρ‖ ≥ DeltaT t / 6 := by
-  simp only [ZeroWindow, mem_setOf_eq] at hρ
+  simp only [ZeroWindow, mem_ofPred_eq] at hρ
   have := abs_sub_abs_le_abs_sub t ρ.im; rw [abs_sub_comm] at this
   have ρImDiffBound : |ρ.im - t| ≤ 3 / 4 := by
     have h := Complex.abs_im_le_norm (ρ - (3 / 2 + I * t))
@@ -2550,7 +2574,7 @@ lemma GapSize (t : ℝ) (ht : |t| ≥ 3)
 @[blueprint "LogDerivZetaUniformLogSquaredBoundStrip"
   (title := "LogDerivZetaUniformLogSquaredBoundStrip")
   (statement := /--
-    There exists a constant $F\in(0,1/2)$ such that
+    There exists a constant $F\in(0,1/42)$ such that
     for all $t\in\mathbb{R}$ with $|t|\geq 3$ one has
     $$1-\frac{F}{\log|t|}\leq\sigma\leq 3/2
       \implies\left|\frac{\zeta'}{\zeta}(\sigma+it)\right|\ll\log^2|t|$$
@@ -2593,7 +2617,7 @@ lemma GapSize (t : ℝ) (ht : |t| ≥ 3)
     We know that the RHS is bounded above by $\ll\log^2|t|$; so the result follows.
   -/)]
 lemma LogDerivZetaUniformLogSquaredBoundStrip : ∃ (F : ℝ) (_ : F = E / 3)
-    (C : ℝ) (_ : 0 ≤ C),
+    (C : ℝ) (_ : 0 < C),
       ∀ (t : ℝ), 3 ≤ |t| →
         ∀ (σ : ℝ), σ ∈ Set.Icc (1 - F / Real.log |t|) (3 / 2) →
           ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C * (Real.log |t|) ^ 2 := by
@@ -2620,7 +2644,7 @@ lemma LogDerivZetaUniformLogSquaredBoundStrip : ∃ (F : ℝ) (_ : F = E / 3)
     · rw [one_lt_div ofNat_pos']
       linarith
   refine ⟨E / 3, rfl, ⟨6 * D / E + C,
-    add_nonneg (div_nonneg (mul_nonneg (ofNat_nonneg' _) Dpos.le) EinIoo.1.le) Cpos.le, ?_⟩⟩
+    add_pos (mul_pos (mul_pos ofNat_pos' Dpos) (inv_pos.mpr EinIoo.1)) Cpos, ?_⟩⟩
   intro t ht σ hσ
   set r : ℝ := 3 / 4 with rwr
   set R : ℝ := 5 / 6 with rwR
@@ -2639,7 +2663,7 @@ lemma LogDerivZetaUniformLogSquaredBoundStrip : ∃ (F : ℝ) (_ : F = E / 3)
       (fun z' hz' => (differentiableAt_riemannZeta hz').differentiableWithinAt)
       ((isOpen_ne).mem_nhds ?_)) (AnalyticAt.add (AnalyticAt.add analyticAt_id analyticAt_const)
       analyticAt_const))
-    simp only [ne_eq, Pi.add_apply, id_eq, mem_setOf_eq]
+    simp only [ne_eq, Pi.add_apply, id_eq, mem_ofPred_eq]
     by_contra h; rw [Complex.ext_iff] at h
     obtain ⟨_, hIm⟩ := h; simp only [add_im, div_ofNat_im, im_ofNat, zero_div, add_zero, mul_im,
       I_re, ofReal_im, mul_zero, I_im, ofReal_re, one_mul, zero_add, one_im] at hIm
@@ -2665,7 +2689,7 @@ lemma LogDerivZetaUniformLogSquaredBoundStrip : ∃ (F : ℝ) (_ : F = E / 3)
     rw [← inv_le_inv₀ (_root_.div_pos (norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by norm_num)))
       (norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by norm_num)))) (inv_pos.mpr (norm_pos_iff.mpr zetaThreeHalfNonzero)), inv_div, inv_inv]
     have zetaLowerBound := ZetaFixedLowerBound t
-    simp only [nnnorm_div, ge_iff_le] at zetaLowerBound
+    simp only [nnNorm_div, ge_iff_le] at zetaLowerBound
     exact_mod_cast zetaLowerBound
   have ZerosBound := ZerosBound r_pos r_lt_one r_lt_R R_lt_one fAnalytic f0_1 finiteSetOf0s fz_bound
   rw [hB, one_div_mul_eq_div, cast_sum, R_over_r,
@@ -2678,12 +2702,12 @@ lemma LogDerivZetaUniformLogSquaredBoundStrip : ∃ (F : ℝ) (_ : F = E / 3)
       gcongr
       rw [div_mul_eq_mul_div, le_div_iff₀ (Real.log_pos one_lt_ofNat)]
       exact mul_le_mul_of_nonneg_left (Real.log_le_log three_pos ht) (Real.log_nonneg d_gt_one.le)
-    · simp only [ZeroWindow, Finite.mem_toFinset, mem_setOf_eq, SetOfZeros, and_imp, rwr, hf, hg]
+    · simp only [ZeroWindow, Finite.mem_toFinset, mem_ofPred_eq, SetOfZeros, and_imp, rwr, hf, hg]
       ring_nf
       intro z hzZero hzBound
       simp only [_root_.mul_eq_zero, inv_eq_zero, zetaThreeHalfNonzero, or_false]
       exact ⟨hzBound, hzZero⟩
-    · simp only [SetOfZeros, Finite.mem_toFinset, mem_setOf_eq, ZeroWindow, add_sub_cancel_right,
+    · simp only [SetOfZeros, Finite.mem_toFinset, mem_ofPred_eq, ZeroWindow, add_sub_cancel_right,
         and_imp, rwr, hf, hg]
       ring_nf
       intro z hzBound hzZero
@@ -2691,7 +2715,7 @@ lemma LogDerivZetaUniformLogSquaredBoundStrip : ∃ (F : ℝ) (_ : F = E / 3)
       exact ⟨hzZero, hzBound⟩
     · simp only [Finite.mem_toFinset, implies_true, sub_add_cancel]
     · simp only [Finite.mem_toFinset, implies_true, add_sub_cancel_right]
-    · simp only [ZeroWindow, Finite.mem_toFinset, mem_setOf_eq, hf, hg, Nat.cast_inj, and_imp]
+    · simp only [ZeroWindow, Finite.mem_toFinset, mem_ofPred_eq, hf, hg, Nat.cast_inj, and_imp]
       intro z hzZero hzBound
       rw [analyticOrderNatAt_fun_div_const zetaThreeHalfNonzero]
       · simp only [add_assoc, analyticOrderNatAt_fun_comp_add_right, sub_add_cancel]
@@ -2699,7 +2723,7 @@ lemma LogDerivZetaUniformLogSquaredBoundStrip : ∃ (F : ℝ) (_ : F = E / 3)
           (fun z' hz' => (differentiableAt_riemannZeta hz').differentiableWithinAt)
           ((isOpen_ne).mem_nhds ?_))
           (AnalyticAt.add (AnalyticAt.add analyticAt_id analyticAt_const) analyticAt_const)
-        simp only [ne_eq, Pi.add_apply, id_eq, mem_setOf_eq]; ring_nf
+        simp only [ne_eq, Pi.add_apply, id_eq, mem_ofPred_eq]; ring_nf
         by_contra z1
         simp [z1] at hzBound; ring_nf at hzBound
         have h := Complex.abs_im_le_norm (-1 / 2 - I * t); simp only [sub_im, div_ofNat_im, neg_im,
@@ -2747,7 +2771,10 @@ lemma LogDerivZetaUniformLogSquaredBoundStrip : ∃ (F : ℝ) (_ : F = E / 3)
 
 noncomputable def F : ℝ := LogDerivZetaUniformLogSquaredBoundStrip.choose
 lemma Fequ : F = E / 3 := LogDerivZetaUniformLogSquaredBoundStrip.choose_spec.1
-lemma LogDerivZetaUniformLogSquaredBoundStripSpec : ∃ (C : ℝ) (_ : 0 ≤ C),
+lemma FinIoo : F ∈ Ioo (0 : ℝ) (1 / 42 : ℝ) := by
+  simp only [one_div, Fequ, mem_Ioo, EinIoo.1, div_pos_iff_of_pos_left, ofNat_pos, true_and]
+  linarith [EinIoo.2]
+lemma LogDerivZetaUniformLogSquaredBoundStripSpec : ∃ (C : ℝ) (_ : 0 < C),
     ∀ (t : ℝ), 3 ≤ |t| →
       ∀ (σ : ℝ), σ ∈ Set.Icc (1 - F / Real.log |t|) (3 / 2) →
           ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C * (Real.log |t|) ^ 2 :=
@@ -2807,745 +2834,97 @@ lemma LogDerivZetaBdd_of_Re_ge_three_halves :
 
 
 
-@[blueprint
+@[blueprint "LogDerivZetaUniformLogSquaredBound"
   (title := "LogDerivZetaUniformLogSquaredBound")
   (statement := /--
-    There exists a constant $F$ such that for all $t\in\mathbb{R}$ with $|t|\geq 3$ one has
+    There exists a constant $F\in(0,1/42)$ such that for all $t\in\mathbb{R}$ with $|t|\geq 3$ one has
     $$1-\frac{F}{\log|t|}\leq\sigma\implies\left|\frac{\zeta'}{\zeta}(\sigma+it)\right|\ll\log^2|t|$$
     where the implied constant is uniform in $\sigma$.
   -/)
   (proof := /--
     Put the previous two Lemmas together.
   -/)]
-theorem LogDerivZetaUniformLogSquaredBound : ∃ (C : ℝ) (_Cnonneg : 0 ≤ C),
+theorem LogDerivZetaUniformLogSquaredBound : ∃ (C : ℝ) (_ : 0 < C),
     ∀ (σ t : ℝ), 3 < |t| → σ ∈ Set.Ici (1 - F / Real.log |t|) →
-      ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C * Real.log |t| ^ 2 := by
+      ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C * Real.log |t| ^ (2 : ℝ) := by
   obtain ⟨C1, hC1⟩ := LogDerivZetaUniformLogSquaredBoundStripSpec
   obtain ⟨C2, hC2⟩ := LogDerivZetaBdd_of_Re_ge_three_halves
-  use max C1 C2, le_max_of_le_left hC1.1
+  have hC2pos := (norm_nonneg _).trans (hC2 2 (by norm_num))
+  use max C1 C2, lt_max_of_lt_left hC1.1
   intro σ t ht hσ
   by_cases hσ' : σ ≤ 3 / 2
-  · exact (hC1.2 t (by grind) σ ⟨hσ, hσ'⟩).trans
-      (mul_le_mul_of_nonneg_right (le_max_left _ _) (sq_nonneg _))
+  · apply (hC1.2 t (by grind) σ ⟨hσ, hσ'⟩).trans
+    gcongr
+    · exact le_max_left _ _
+    · simp only [log_abs, rpow_ofNat, Std.le_refl]
   · refine (hC2 _ ?_).trans ?_
     · norm_num; linarith
-    · have hC2pos := (norm_nonneg _).trans (hC2 2 (by norm_num))
-      exact (le_max_right _ _).trans (le_mul_of_one_le_right
-        (le_max_of_le_right (by grind))
-        (one_le_pow₀ (by
-          rw [Real.le_log_iff_exp_le (by grind)]
-          exact Real.exp_one_lt_d9.le.trans (by grind))))
-
-
-
-@[blueprint
-  (title := "LogDerivZetaLogSquaredBoundSmallt")
-  (statement := /--
-    For $T>0$ and $\sigma'=1-\delta_T/3=1-F/\log T$, if $|t|\leq T$ then we have that
-    $$\left|\frac{\zeta'}{\zeta}(\sigma'+it)\right|\ll\log^2(2+T).$$
-  -/)
-  (proof := /--
-    Note that if $|t|\geq 3$ then from Theorem \ref{LogDerivZetaUniformLogSquaredBound} we have that
-    $$\left|\frac{\zeta'}{\zeta}(\sigma'+it)\right|\ll\log^2|t|\leq\log^2T\leq\log^2(2+T).$$
-    Otherwise, if $|t|\leq 3$, then from Theorem \ref{riemannZetaLogDerivResidue}
-    and applying the triangle inequality we know
-    $$\left|\frac{\zeta'}{\zeta}(\sigma'+it)\right|
-      \leq\frac{1}{|(\sigma'-1)+it|}+C\leq\frac{\log T}{F}+C$$
-    where $C\geq 0$. Thus, we have that
-    $$\left|\frac{\zeta'}{\zeta}(\sigma'+it)\right|
-      \leq\left(\frac{\log T}{F\,\log 2}+\frac{C}{\log 2}\right)\,\log(2+|t|)
-      \leq\left(\frac{\log(2+T)}{F\,\log 2}+\frac{C}{\log 2}\right)\log(2+T)
-      \ll\log^2(2+T).$$
-  -/)]
-theorem LogDerivZetaLogSquaredBoundSmallt : ∃ (C : ℝ) (Cnonneg : C ≥ 0),
-    ∀ (T : ℝ) (Tpos: T > 0),
-      ∀ (t : ℝ), |t| ≤ T →
-        ∀ (σ : ℝ), σ = 1 - F / Real.log T →
-          ‖ζ' (σ + t * I) / ζ (σ + t * I)‖ ≤ C * Real.log (2 + T) ^ 2 := by
-  obtain ⟨C1, C1_nonneg, hC1⟩ := LogDerivZetaUniformLogSquaredBound
-  obtain ⟨C2, hC2⟩ := riemannZetaLogDerivResidueBigO.bound
-  simp only [Pi.sub_apply, Pi.div_apply, Pi.neg_apply, Pi.one_apply, norm_one, mul_one] at hC2
-  sorry
+    · nth_rewrite 1 [← mul_one C2, ← mul_one 1, ← sq]
+      refine mul_le_mul (le_max_right _ _) ?_ (sq_nonneg _) ?_
+      · rw [one_pow, rpow_ofNat, one_le_sq_iff_one_le_abs, abs_of_pos (Real.log_pos (by linarith)), Real.le_log_iff_exp_le (by linarith)]
+        linarith [Real.exp_one_lt_d9]
+      · linarith [le_max_right C1 C2]
 
 
 
 blueprint_comment /--
-From here out we closely follow our previous proof of the Medium PNT and we modify it
-using our new estimate in Theorem \ref{LogDerivZetaUniformLogSquaredBound}.
-Recall Definition \ref{SmoothedChebyshev}; for fixed $\varepsilon>0$
-and a bump function $\nu$ supported on $[1/2,2]$ we have
-$$\psi_\varepsilon(X)
-  =\frac{1}{2\pi i}\int_{(\sigma)}\left(-\frac{\zeta'}{\zeta}(s)\right)
-  \,\mathcal{M}(\tilde{1}_\varepsilon)(s)\,X^s\,ds$$
-where $\sigma=1+1/\log X$. Let $T>3$ be a large constant to be chosen later,
-and we take $\sigma'=1-\delta_T/3=1-F/\log T$ with $F$ coming from
-Theorem \ref{LogDerivZetaUniformLogSquaredBound}. We integrate along the $\sigma$ vertical line,
-and we pull contours  accumulating the pole at $s=1$ when we integrate along the curves
-\begin{itemize}
-    \item $I_1$: $\sigma-i\infty$ to $\sigma-iT$
-    \item $I_2$: $\sigma'-iT$ to $\sigma-iT$
-    \item $I_3$: $\sigma'-iT$ to $\sigma'+iT$
-    \item $I_4$: $\sigma'+iT$ to $\sigma+iT$
-    \item $I_5$: $\sigma+iT$ to $\sigma+i\infty$.
-\end{itemize}
+\section{StrongPNT}
 -/
 
 
 
-@[blueprint
-  (title := "I1New")
+/-- A wrapper for the above theorem -/
+lemma LogDerivZetaBndUnif12 : LogDerivZetaBndUnifGenProp 1 2 := by
+  refine ⟨F, ⟨FinIoo.1, by linarith [FinIoo.2]⟩, ?_⟩
+  simp only [rpow_one]
+  apply LogDerivZetaUniformLogSquaredBound
+
+
+
+-- analouge from ZetaBounds
+lemma ZetaZeroFree1 :
+    ZetaZeroFreeGenProp 1 := by
+  refine ⟨F, ⟨FinIoo.1, by linarith [FinIoo.2]⟩, ?_⟩
+  intro σ t ht hσ
+  by_contra h
+  have ZeroInequalityThing := ZeroInequalitySpec (σ + t * I) h
+  simp only [add_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
+    add_zero, add_im, mul_im, zero_add, ge_iff_le, forall_eq] at ZeroInequalityThing
+  have contra := hσ.1; rw [Fequ] at contra
+  have contra := le_trans contra (ZeroInequalityThing (by linarith))
+  have log_pos : 0 < Real.log |t| := by exact Real.log_pos (by linarith)
+  rw [rpow_one, sub_le_sub_iff_left, div_div, div_le_div_iff_of_pos_left EinIoo.1 log_pos (mul_pos three_pos (Real.log_pos (lt_trans one_lt_ofNat ht)))] at contra
+  linarith
+
+
+
+-- analouge from ZetaBounds
+theorem LogDerivZetaHolcLargeT1 : LogDerivZetaHolcLargeTGenProp 1 := by
+  exact LogDerivZetaHolcLargeTGen ZetaZeroFree1 zero_lt_one
+
+
+
+-- analouge from MediumPNT
+lemma LogDerivZetaBoundedAndHolo12 : LogDerivZetaBoundedAndHoloGenProp 1 2 := by
+  exact LogDerivZetaBoundedAndHoloGen LogDerivZetaBndUnif12 LogDerivZetaHolcLargeT1
+
+
+
+@[blueprint "StrongPNT"
+  (title := "StrongPNT")
   (statement := /--
-    Let
-    $$I_1(\nu,\varepsilon,X,T)=
-      \frac{1}{2\pi i}\int_{-\infty}^{-T}\left(-\frac{\zeta'}{\zeta}(\sigma+it)\right)
-      \,\mathcal{M}(\tilde{1}_\varepsilon)(\sigma+it)\,X^{\sigma+it}\,dt.$$
-  -/)]
-noncomputable def I1New (SmoothingF : ℝ → ℝ) (ε X T : ℝ) : ℂ :=
-  (1 / (2 * π * I)) * (I * (∫ t : ℝ in Iic (-T),
-      SmoothedChebyshevIntegrand SmoothingF ε X ((1 + (Real.log X)⁻¹) + t * I)))
-
-
-
-@[blueprint
-  (title := "I5New")
-  (statement := /--
-    Let
-    $$I_5(\nu,\varepsilon,X,T)=
-      \frac{1}{2\pi i}\int_T^\infty\left(-\frac{\zeta'}{\zeta}(\sigma+it)\right)
-      \,\mathcal{M}(\tilde{1}_\varepsilon)(\sigma+it)\,X^{\sigma+it}\,dt.$$
-  -/)]
-noncomputable def I5New (SmoothingF : ℝ → ℝ) (ε X T : ℝ) : ℂ :=
-  (1 / (2 * π * I)) * (I * (∫ t : ℝ in Ici T,
-      SmoothedChebyshevIntegrand SmoothingF ε X ((1 + (Real.log X)⁻¹) + t * I)))
-
-
-
-lemma IntegralLogSqOverTSqBound : ∃ C > 0, ∀ T, 3 < T →
-    ∫ t in Set.Ici T, (Real.log t)^2 / t^2 ≤ C / Real.sqrt T := by
-  have h_log_sq_le_t_fourth_pow :
-      ∃ C > 0, ∀ t : ℝ, 3 ≤ t → (Real.log t)^2 / t^2 ≤ C / t^(3/2 : ℝ) := by
-    have h_log_sq_le_sqrt :
-        ∃ C > 0, ∀ t : ℝ, 3 ≤ t → Real.log t ^ 2 ≤ C * t ^ (1 / 2 : ℝ) := by
-      have h_log_sq_le_sqrt : ∃ C > 0, ∀ t : ℝ, 3 ≤ t → Real.log t ≤ C * t ^ (1 / 4 : ℝ) := by
-        use 4, by grind, fun t ht ↦ ?_
-        have := Real.log_le_sub_one_of_pos (by positivity : 0 < t ^ (1 / 4 : ℝ))
-        rw [Real.log_rpow (by positivity)] at this; linarith
-      obtain ⟨C, hC₀, hC⟩ := h_log_sq_le_sqrt; use C^2
-      exact ⟨sq_pos_of_pos hC₀, fun t ht ↦
-        (pow_le_pow_left₀ (Real.log_nonneg <| by linarith) (hC t ht) 2).trans <| by
-          rw [mul_pow, ← Real.rpow_natCast, ← Real.rpow_natCast, ← Real.rpow_mul (by linarith)]
-          grind⟩
-    obtain ⟨C, hC_pos, hC⟩ := h_log_sq_le_sqrt; use C
-    refine ⟨hC_pos, fun t ht ↦ ?_⟩; rw [div_le_div_iff₀] <;> try positivity
-    convert mul_le_mul_of_nonneg_right (hC t ht)
-      (Real.rpow_nonneg (by linarith : 0 ≤ t) (3 / 2)) using 1
-    rw [mul_assoc, ← Real.rpow_natCast, ← Real.rpow_add (by linarith)]; grind
-  obtain ⟨C, hC_pos, hC_bound⟩ := h_log_sq_le_t_fourth_pow
-  use C * 2
-  have h_integral_bound :
-      ∀ T : ℝ, 3 < T → ∫ t in Set.Ici T, C / t^(3/2 : ℝ) = C * 2 / Real.sqrt T := by
-    have h_integral_eval :
-        ∀ T : ℝ, 3 < T → ∫ t in Set.Ici T, t ^ (-3 / 2 : ℝ) = 2 / Real.sqrt T := by
-      intro T hT
-      rw [MeasureTheory.integral_Ici_eq_integral_Ioi, integral_Ioi_rpow_of_lt] <;> norm_num
-      · rw [Real.sqrt_eq_rpow, Real.rpow_neg] <;> ring_nf; linarith
-      · linarith
-    intro T hT; convert congr_arg (fun x ↦ C * x) (h_integral_eval T hT) using 1 <;> ring_nf
-    rw [← MeasureTheory.integral_const_mul]
-    refine MeasureTheory.setIntegral_congr_fun measurableSet_Ici fun x hx ↦ ?_
-    rw [← Real.rpow_neg (by linarith [Set.mem_Ici.mp hx])]; ring_nf
-  refine ⟨by positivity, fun T hT ↦ (MeasureTheory.setIntegral_mono_on ?_ ?_ measurableSet_Ici
-      fun t ht ↦ hC_bound t <| by linarith [ht.out]).trans (h_integral_bound T hT |> le_of_eq)⟩
-  · have hInteg : IntegrableOn (fun t ↦ C / t ^ (3 / 2 : ℝ)) (Set.Ici T) := by
-      have := h_integral_bound T hT
-      contrapose! this; rw [MeasureTheory.integral_undef this]; positivity
-    have hMeas : AEStronglyMeasurable (fun t ↦ Real.log t ^ 2 / t ^ 2)
-        (MeasureTheory.volume.restrict (Set.Ici T)) :=
-      Measurable.aestronglyMeasurable <| Measurable.mul
-        (Measurable.pow_const Real.measurable_log _)
-        (Measurable.inv (measurable_id.pow_const _))
-    have hBound : ∀ᵐ t ∂MeasureTheory.volume.restrict (Set.Ici T),
-        ‖Real.log t ^ 2 / t ^ 2‖ ≤ C / t ^ (3 / 2 : ℝ) := by
-      filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ici] with t ht
-      rw [Real.norm_of_nonneg (by positivity)]
-      exact hC_bound t (by linarith [ht.out])
-    exact MeasureTheory.Integrable.mono' hInteg hMeas hBound
-  · have := h_integral_bound T hT
-    contrapose! this; rw [MeasureTheory.integral_undef this]; positivity
-
-
-
-lemma NormXPowS {X : ℝ} (X_gt_one : 1 < X) {s : ℂ} (hs : s.re = 1 + (Real.log X)⁻¹) :
-    ‖(X : ℂ) ^ s‖ = X * Real.exp 1 := by
-  simp [Complex.norm_cpow_eq_rpow_re_of_pos (by positivity : 0 < X), hs,
-    Real.rpow_add (by positivity : 0 < X), Real.rpow_inv_log (by positivity) X_gt_one.ne']
-
-
-
-lemma LogDerivZetaBoundForI1 : ∃ C > 0, ∀ {X T : ℝ} (_Xgt3 : 3 < X) (_Tgt3 : 3 < T)
-    (t : ℝ) (_ht : t ≤ -T),
-    let σ := 1 + (Real.log X)⁻¹
-    ‖deriv riemannZeta (σ + t * I) / riemannZeta (σ + t * I)‖ ≤ C * (Real.log (-t))^2 := by
-  obtain ⟨C, hC⟩ := LogDerivZetaUniformLogSquaredBound
-  field_simp
-  use C + 1
-  refine ⟨by grind, fun {X T} hX hT t ht ↦ (hC.2 _ _ ?_ ?_).trans ?_⟩
-  · cases abs_cases t <;> grind
-  · apply Set.mem_Ici.mpr
-    have hX' : 0 ≤ 1 / Real.log X := one_div_nonneg.mpr (Real.log_nonneg (by grind))
-    have ht' : 0 ≤ F / Real.log |t| := by
-      apply div_nonneg (Fequ ▸ div_nonneg (le_of_lt EinIoo.1) zero_le_three)
-      exact Real.log_nonneg (by cases abs_cases t <;> grind)
-    grind
-  · simp only [abs_of_nonpos (by grind : t ≤ 0)]
-    nlinarith [hC.1, sq_nonneg (Real.log (-t))]
-
-
-
-lemma I1NewIntegrandBound {SmoothingF : ℝ → ℝ}
-    (suppSmoothingF : Function.support SmoothingF ⊆ Set.Icc (1 / 2) 2)
-    (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF) :
-    ∃ C > 0, ∀ {ε X T : ℝ} (_εinIoo : ε ∈ Set.Ioo 0 1) (_Xgt3 : 3 < X) (_Tgt3 : 3 < T)
-    (t : ℝ) (_ht : t ≤ -T),
-    ‖SmoothedChebyshevIntegrand SmoothingF ε X (1 + (Real.log X)⁻¹ + t * I)‖ ≤
-    C * (X / ε) * (Real.log (-t)) ^ 2 / (-t) ^ 2 := by
-  obtain ⟨C₁, hC₁₀, hC₁⟩ := @LogDerivZetaBoundForI1
-  obtain ⟨C₂, hC₂₀, hC₂⟩ := @MellinOfSmooth1b SmoothingF ContDiffSmoothingF suppSmoothingF
-  refine ⟨C₁ * C₂ * Real.exp 1, by positivity, fun {ε X T} hε hX hT t ht ↦ ?_⟩
-  specialize hC₁ hX hT t ht
-  specialize hC₂ 1 zero_lt_one (1 + (Real.log X)⁻¹ + t * Complex.I) ?_ ?_ ε hε.1 hε.2 <;> norm_num at *
-  · exact Real.log_nonneg (by linarith)
-  · linarith [inv_le_one_of_one_le₀ (show 1 ≤ Real.log X from by
-      rw [Real.le_log_iff_exp_le (by linarith)]
-      exact Real.exp_one_lt_d9.le.trans (by grind))]
-  · refine (mul_le_mul_of_nonneg_right
-        (mul_le_mul hC₁ hC₂ (by positivity) (by positivity)) (by positivity)).trans ?_
-    rw [Complex.norm_cpow_of_ne_zero (by norm_cast; linarith)]
-    norm_num [Complex.normSq, Complex.sq_norm]
-    ring_nf
-    norm_num
-    rw [abs_of_pos (by positivity)]
-    norm_num [Complex.arg]
-    ring_nf
-    norm_num
-    rw [if_pos (by positivity)]
-    norm_num [Real.rpow_add (by positivity : 0 < X), Real.rpow_one]
-    ring_nf
-    norm_num
-    rw [show X ^ (Real.log X)⁻¹ = Real.exp 1 by
-      rw [Real.rpow_def_of_pos (by positivity)]
-      norm_num [Real.exp_ne_zero, ne_of_gt (Real.log_pos (by linarith : 1 < X))]]
-    ring_nf
-    norm_num
-    field_simp
-    gcongr
-    · exact mul_pos (sq_pos_of_neg (by linarith)) hε.1
-    · linarith
-    · exact le_add_of_nonneg_left <| add_nonneg (add_nonneg zero_le_one
-          (div_nonneg zero_le_two (Real.log_nonneg (by linarith))))
-          (div_nonneg zero_le_one (sq_nonneg _))
-
-
-
-@[blueprint
-  (title := "I1NewBound")
-  (statement := /--
-    We have that
-    $$|I_1(\nu,\varepsilon,X,T)|\ll\frac{X}{\varepsilon\sqrt{T}}.$$
-  -/)
-  (proof := /--
-    Note that $|I_1(\nu,\varepsilon,X,T)|=$
-    $$\left|\frac{1}{2\pi i}\int_{-\infty}^{-T}\left(-\frac{\zeta'}{\zeta}(\sigma+it)\right)
-      \,\mathcal{M}(\tilde{1}_\varepsilon)(\sigma+it)\,X^{\sigma+it}\,dt\right|
-      \ll\int_{-\infty}^{-T}\left|\frac{\zeta'}{\zeta}(\sigma+it)\right|
-      \cdot|\mathcal{M}(\tilde{1}_\varepsilon)(\sigma+it)|\cdot X^\sigma\,dt.$$
-    Applying Theorem \ref{LogDerivZetaUniformLogSquaredBound} and Lemma \ref{MellinOfSmooth1b},
-    we have that
-    $$|I_1(\nu,\varepsilon,X,T)|
-      \ll\int_{-\infty}^{-T}\log^2|t|\cdot\frac{X^\sigma}{\varepsilon\,|\sigma+it|^2}\,dt
-      \ll\frac{X}{\varepsilon}\int_T^\infty\frac{\sqrt{t}\,dt}{t^2}
-      \ll\frac{X}{\varepsilon\sqrt{T}}.$$
-    Here we are using the fact that $\log^2 t$ grows slower than $\sqrt{t}$,
-    $|\sigma+it|^2\geq t^2$, and $X^\sigma=X\cdot X^{1/\log X}=eX$.
-  -/)
-  (proofUses := ["LogDerivZetaUniformLogSquaredBound", "MellinOfSmooth1b"])
-  (latexEnv := "lemma")]
-lemma I1NewBound {SmoothingF : ℝ → ℝ}
-    (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
-    (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF) : ∃ (C : ℝ) (_Cnonneg : 0 ≤ C),
-    ∀ {ε X T : ℝ} (_εinIoo : ε ∈ Ioo 0 1) (_Xgt3 : 3 < X) (_Tgt3 : 3 < T),
-    ‖I1New SmoothingF ε X T‖ ≤ C * (X / (ε * Real.sqrt T)) := by
-  have h_I1New_bound : ∃ C > 0, ∀ {ε X T : ℝ} (εinIoo : ε ∈ Set.Ioo 0 1) (Xgt3 : 3 < X)
-      (Tgt3 : 3 < T),
-      ‖∫ t in Set.Iic (-T),
-        SmoothedChebyshevIntegrand SmoothingF ε X (1 + (Real.log X)⁻¹ + t * I)‖ ≤
-        C * (X / ε) * (1 / Real.sqrt T) := by
-          obtain ⟨C₁, hC₁_pos, hC₁⟩ : ∃ C₁ > 0, ∀ {ε X T : ℝ} (εinIoo : ε ∈ Set.Ioo 0 1)
-              (Xgt3 : 3 < X) (Tgt3 : 3 < T)
-              (t : ℝ) (ht : t ≤ -T),
-              ‖SmoothedChebyshevIntegrand SmoothingF ε X (1 + (Real.log X)⁻¹ + t * I)‖ ≤
-              C₁ * (X / ε) * (Real.log (-t))^2 / (-t)^2 :=
-            I1NewIntegrandBound suppSmoothingF ContDiffSmoothingF
-          obtain ⟨C₂, hC₂_pos, hC₂⟩ : ∃ C₂ > 0, ∀ {T : ℝ} (Tgt3 : 3 < T),
-              ∫ t in Set.Ici T, (Real.log t)^2 / t^2 ≤ C₂ / Real.sqrt T :=
-                IntegralLogSqOverTSqBound
-          refine ⟨C₁ * C₂, mul_pos hC₁_pos hC₂_pos,
-            fun {ε X T} εinIoo Xgt3 Tgt3 ↦
-              (MeasureTheory.norm_integral_le_integral_norm _).trans ?_⟩
-          refine (MeasureTheory.integral_mono_of_nonneg
-            (g := fun t ↦ C₁ * (X / ε) * Real.log (-t) ^ 2 / (-t) ^ 2) ?_ ?_ ?_).trans ?_
-          · exact Filter.Eventually.of_forall fun x ↦ norm_nonneg _
-          · have h_integrable :
-                MeasureTheory.IntegrableOn (fun t ↦ (Real.log t)^2 / t^2) (Set.Ici T) := by
-              have h_integrable :
-                  MeasureTheory.IntegrableOn
-                    (fun t ↦ (Real.log t)^2 / t^2) (Set.Ioi T) := by
-                have h_bound : ∀ t, t > T → (Real.log t)^2 / t^2 ≤ 4 / t^(3/2 : ℝ) := by
-                  intro t ht
-                  have h_log_bound : Real.log t ≤ 2 * t^(1/4 : ℝ) := by
-                    have := Real.log_le_sub_one_of_pos (show 0 < t ^ (1 / 4 : ℝ) / 2 by
-                      exact div_pos (Real.rpow_pos_of_pos (by linarith) _) zero_lt_two)
-                    rw [Real.log_div (by exact ne_of_gt (Real.rpow_pos_of_pos (by linarith) _))
-                      (by norm_num), Real.log_rpow (by linarith)] at this
-                    have := Real.log_two_lt_d9; norm_num at *; linarith
-                  rw [div_le_div_iff₀ (by nlinarith)
-                    (Real.rpow_pos_of_pos (by linarith) (3 / 2))]
-                  refine (mul_le_mul_of_nonneg_right (pow_le_pow_left₀
-                    (Real.log_nonneg (by linarith)) h_log_bound 2)
-                    (by exact Real.rpow_nonneg (by linarith) _)).trans ?_
-                  ring_nf
-                  norm_num
-                  rw [← Real.rpow_natCast, ← Real.rpow_mul (by linarith),
-                    ← Real.rpow_add (by linarith)]
-                  norm_num
-                have h_integrable :
-                    MeasureTheory.IntegrableOn (fun t ↦ 4 / t^(3/2 : ℝ)) (Set.Ioi T) := by
-                  have h_integrable :
-                      MeasureTheory.IntegrableOn (fun t ↦ t ^ (-3 / 2 : ℝ)) (Set.Ioi T) :=
-                    integrableOn_Ioi_rpow_of_lt (by norm_num) (by linarith)
-                  norm_num [div_eq_mul_inv] at *
-                  exact MeasureTheory.Integrable.const_mul (h_integrable.congr_fun
-                    (fun x hx ↦ by simp only []; rw [Real.rpow_neg (by linarith [hx.out])])
-                    measurableSet_Ioi) _
-                refine h_integrable.mono' ?_ ?_
-                · refine ContinuousOn.aestronglyMeasurable ?_ measurableSet_Ioi
-                  have hne : ∀ t ∈ Set.Ioi T, t ≠ 0 := fun t ht ↦ by linarith [ht.out]
-                  have hsq : ∀ t ∈ Set.Ioi T, t ^ 2 ≠ 0 := fun t ht ↦ pow_ne_zero 2 (hne t ht)
-                  fun_prop (discharger := assumption)
-                · filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Ioi]
-                    with t ht using by
-                      rw [Real.norm_of_nonneg (by positivity)]
-                      exact h_bound t ht
-              rw [MeasureTheory.IntegrableOn, MeasureTheory.Measure.restrict_congr_set
-                MeasureTheory.Ioi_ae_eq_Ici] at *
-              simp_all only [one_div, mem_Ioo, ofReal_inv, Complex.norm_mul, Complex.norm_div,
-                norm_neg, log_neg_eq_log, even_two, Even.neg_pow]
-            have h_integrable : MeasureTheory.IntegrableOn (fun t ↦
-                (Real.log (-t))^2 / (-t)^2) (Set.Iic (-T)) := by
-              convert h_integrable.comp_neg using 1; norm_num [Set.indicator]
-            simpa only [mul_div_assoc] using h_integrable.const_mul _
-          · filter_upwards [MeasureTheory.ae_restrict_mem measurableSet_Iic] with t ht
-              using hC₁ εinIoo Xgt3 Tgt3 t ht
-          · convert mul_le_mul_of_nonneg_left (hC₂ Tgt3) (show 0 ≤ C₁ * (X / ε) by
-              exact mul_nonneg hC₁_pos.le
-                (div_nonneg (by positivity) (by linarith [εinIoo.1]))) using 1 <;> ring_nf
-            rw [← MeasureTheory.integral_const_mul, MeasureTheory.integral_Ici_eq_integral_Ioi,
-              ← neg_neg T, ← integral_comp_neg_Iic]
-            norm_num
-            ring_nf
-  obtain ⟨C, hC₀, hC⟩ := h_I1New_bound; use C / (2 * Real.pi)
-  refine ⟨by positivity, fun {ε X T} hε hX hT ↦ ?_⟩
-  simp_all [div_eq_mul_inv, mul_assoc, mul_comm, mul_left_comm]
-  ring_nf at *
-  convert! mul_le_mul_of_nonneg_right (hC hε.1 hε.2 hX hT)
-    (show (0 : ℝ) ≤ Real.pi⁻¹ * (1 / 2) by positivity) using 1
-  · simp only [I1New, SmoothedChebyshevIntegrand, norm_mul, norm_inv, Complex.norm_I,
-      Complex.norm_two, mul_one, one_mul, one_div]
-    rw [show ∀ a b : ℝ, (2 * a)⁻¹ * b = b * (a⁻¹ * 2⁻¹) by intro _ _; ring]
-    congr 1
-    · apply congr_arg
-      apply MeasureTheory.setIntegral_congr_fun measurableSet_Iic fun t _ ↦ by
-        rw [show (↑t : ℂ) * I = I * ↑t by ring, div_eq_mul_inv, neg_mul,
-            show (↑(Real.log X)⁻¹ : ℂ) = (↑(Real.log X))⁻¹ from Complex.ofReal_inv _]
-        ring
-    · rw [show ‖(↑π : ℂ)‖ = π from (RCLike.norm_ofReal π).trans (abs_of_pos Real.pi_pos)]
-  · ring
-
-set_option backward.isDefEq.respectTransparency false in
-@[blueprint
-  (title := "I5NewBound")
-  (statement := /--
-    We have that
-    $$|I_5(\nu,\varepsilon,X,T)|\ll\frac{X}{\varepsilon\sqrt{T}}.$$
-  -/)
-  (proof := /--
-    By symmetry, note that
-    $$|I_1(\nu,\varepsilon,X,T)|=|\overline{I_5(\nu,\varepsilon,X,T)}|=|I_5(\nu,\varepsilon,X,T)|.$$
-    Applying Lemma \ref{I1NewBound} completes the proof.
-  -/)
-  (latexEnv := "lemma")]
-lemma I5NewBound {SmoothingF : ℝ → ℝ}
-    (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
-    (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF) :
-    ∃ (C : ℝ) (_ : 0 ≤ C),
-      ∀ {ε X T : ℝ} (_ : ε ∈ Ioo 0 1) (_ : 3 < X) (_ : 3 < T),
-        ‖I5New SmoothingF ε X T‖ ≤ C * (X / (ε * Real.sqrt T)) := by
-  obtain ⟨C, Cnonneg, hI1NewBound⟩ := I1NewBound suppSmoothingF ContDiffSmoothingF
-  use C, Cnonneg
-  intro ε X T εinIoo Xgt3 Tgt3
-  have I1NewI5New : I5New SmoothingF ε X T = conj (I1New SmoothingF ε X T) := by
-      unfold I1New I5New
-      simp only [map_mul, map_div₀, conj_I, conj_ofReal, conj_ofNat, map_one]
-      rw [neg_mul, mul_neg, ← neg_mul]
-      congr
-      · ring
-      · rw [← integral_conj, ← integral_comp_neg_Ioi, integral_Ici_eq_integral_Ioi]
-        apply setIntegral_congr_fun <| measurableSet_Ioi
-        intro x hx; simp only []
-        rw [← smoothedChebyshevIntegrand_conj (by linarith)]
-        simp [ofReal_inv, ofReal_neg, neg_mul, map_add, map_one, map_inv₀, conj_ofReal,
-          map_neg, map_mul, conj_I, mul_neg, neg_neg]
-  rw [I1NewI5New, RCLike.norm_conj]
-  exact hI1NewBound εinIoo Xgt3 Tgt3
-
-
-
-@[blueprint
-  (title := "I2New")
-  (statement := /--
-    Let
-    $$I_2(\nu,\varepsilon,X,T)
-      =\frac{1}{2\pi i}\int_{\sigma'}^\sigma\left(-\frac{\zeta'}{\zeta}(\sigma_0-iT)\right)
-      \,\mathcal{M}(\tilde{1}_\varepsilon)(\sigma_0-iT)\,X^{\sigma_0-iT}\,d\sigma_0.$$
-  -/)]
-noncomputable def I2New (SmoothingF : ℝ → ℝ) (ε T X σ' : ℝ) : ℂ :=
-  (1 / (2 * π * I)) * ((∫ σ₀ in σ'..(1 + (Real.log X)⁻¹),
-    SmoothedChebyshevIntegrand SmoothingF ε X (σ₀ - T * I)))
-
-
-
-@[blueprint
-  (title := "I4New")
-  (statement := /--
-    Let
-    $$I_4(\nu,\varepsilon,X,T)
-    =\frac{1}{2\pi i}\int_{\sigma'}^\sigma\left(-\frac{\zeta'}{\zeta}(\sigma_0+iT)\right)
-    \,\mathcal{M}(\tilde{1}_\varepsilon)(\sigma_0+iT)\,X^{\sigma_0+iT}\,d\sigma_0.$$
-  -/)]
-noncomputable def I4New (SmoothingF : ℝ → ℝ) (ε T X σ' : ℝ) : ℂ :=
-  (1 / (2 * π * I)) * ((∫ σ₀ in σ'..(1 + (Real.log X)⁻¹),
-    SmoothedChebyshevIntegrand SmoothingF ε X (σ₀ + T * I)))
-
-
-
-@[blueprint
-  (title := "I2NewBound")
-  (statement := /--
-    We have that
-    $$|I_2(\nu,\varepsilon,X,T)|\ll\frac{X}{\varepsilon\sqrt{T}}.$$
-  -/)
-  (proof := /--
-    Note that $|I_2(\nu,\varepsilon,X,T)|=$
-    $$\left|\frac{1}{2\pi i}\int_{\sigma'}^\sigma\left(-\frac{\zeta'}{\zeta}(\sigma_0-iT)\right)
-      \,\mathcal{M}(\tilde{1}_\varepsilon)(\sigma_0-iT)\,X^{\sigma_0-iT}\,d\sigma_0\right|
-      \ll\int_{\sigma'}^\sigma\left|\frac{\zeta'}{\zeta}(\sigma_0-iT)\right|
-      \cdot|\mathcal{M}(\tilde{1}_\varepsilon)(\sigma_0-iT)|\cdot X^{\sigma_0}\,d\sigma_0.$$
-    Applying Theorem \ref{LogDerivZetaUniformLogSquaredBound} and Lemma \ref{MellinOfSmooth1b},
-    we have that
-    $$|I_2(\nu,\varepsilon,X,T)|\ll\int_{\sigma'}^\sigma\log^2 T
-      \cdot\frac{X^{\sigma_0}}{\varepsilon\,|\sigma_0-iT|^2}\,d\sigma_0
-      \ll\frac{X\,\log^2T}{\varepsilon\,T^2}\int_{\sigma'}^\sigma d\,\sigma_0
-      =\frac{X\,\log^2T}{\varepsilon\,T^2}\,(\sigma-\sigma').$$
-    Here we are using the fact that $X^{\sigma_0}\leq X^\sigma=X\cdot X^{1/\log X}=eX$
-    and $|\sigma_0-iT|^2\geq T^2$. Now note that
-    $$|I_2(\nu,\varepsilon,X,T)|\ll\frac{X\,\log^2T}{\varepsilon\,T^2}\,(\sigma-\sigma')
-      =\frac{X\,\log^2T}{\varepsilon\,T^2\,\log X}+\frac{FX\,\log T}{\varepsilon\,T^2}
-      \ll\frac{X}{\varepsilon\sqrt{T}}.$$
-    Here we are using the fact that $\log T\ll T^{3/2}$, $\log^2T\ll T^{3/2}$, and $X/\log X\ll X$.
-  -/)
-  (proofUses := ["LogDerivZetaUniformLogSquaredBound", "MellinOfSmooth1b"])
-  (latexEnv := "lemma")]
-lemma I2NewBound {SmoothingF : ℝ → ℝ}
-    (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
-    (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF) : ∃ (C : ℝ) (Cnonneg : 0 ≤ C),
-    ∀ {ε X T : ℝ} (εinIoo : ε ∈ Ioo 0 1) (Xgt3 : 3 < X) (Tgt3 : 3 < T),
-    let σ' := 1 - F / Real.log T
-    ‖I2New SmoothingF ε X T σ'‖ ≤ C * (X / (ε * Real.sqrt T)) := by
-  sorry
-
-
-
-@[blueprint
-  (title := "I4NewBound")
-  (statement := /--
-    We have that
-    $$|I_4(\nu,\varepsilon,X,T)|\ll\frac{X}{\varepsilon\sqrt{T}}.$$
-  -/)
-  (proof := /--
-    By symmetry, note that
-    $$|I_2(\nu,\varepsilon,X,T)|=|\overline{I_4(\nu,\varepsilon,X,T)}|=|I_4(\nu,\varepsilon,X,T)|.$$
-    Applying Lemma \ref{I2NewBound} completes the proof.
-  -/)
-  (latexEnv := "lemma")]
-lemma I4NewBound {SmoothingF : ℝ → ℝ}
-    (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
-    (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF) :
-    ∃ (C : ℝ) (_ : 0 ≤ C),
-      ∀ {ε X T : ℝ} (_ : ε ∈ Ioo 0 1) (_ : 3 < X) (_ : 3 < T),
-        let σ' := 1 - F / Real.log T
-        ‖I4New SmoothingF ε X T σ'‖ ≤ C * (X / (ε * Real.sqrt T)) := by
-  obtain ⟨C, Cnonneg, hI2NewBound⟩ := I2NewBound suppSmoothingF ContDiffSmoothingF
-  use C, Cnonneg
-  intro ε X T εinIoo Xgt3 Tgt3 σ'
-  have I2NewI4New : I4New SmoothingF ε X T σ' = -conj (I2New SmoothingF ε X T σ') := by
-      unfold I2New I4New
-      simp only [map_mul, map_div₀, conj_I, conj_ofReal, conj_ofNat, map_one]
-      rw [mul_neg, div_neg, neg_mul_comm, ← mul_neg]
-      congr
-      rw [← intervalIntegral_conj, neg_neg]
-      exact intervalIntegral.integral_congr fun x hx ↦ by
-        rw [← smoothedChebyshevIntegrand_conj (by linarith)]
-        simp [map_sub, map_mul, conj_I, mul_neg, sub_neg_eq_add]
-  rw [I2NewI4New, norm_neg, RCLike.norm_conj]
-  exact hI2NewBound εinIoo Xgt3 Tgt3
-
-
-
-@[blueprint
-  (title := "I3New")
-  (statement := /--
-    Let
-    $$I_3(\nu,\varepsilon,X,T)
-      =\frac{1}{2\pi i}\int_{-T}^T\left(-\frac{\zeta'}{\zeta}(\sigma'+it)\right)
-      \,\mathcal{M}(\tilde{1}_\varepsilon)(\sigma'+it)\,X^{\sigma'+it}\,dt.$$
-  -/)]
-noncomputable def I3New (SmoothingF : ℝ → ℝ) (ε T X σ' : ℝ) : ℂ :=
-  (1 / (2 * π * I)) * (I * (∫ t in (-T)..T,
-    SmoothedChebyshevIntegrand SmoothingF ε X (σ' + t * I)))
-
-
-
-@[blueprint
-  (title := "I3NewBound")
-  (statement := /--
-    We have that
-    $$|I_3(\nu,\varepsilon,X,T)|\ll\frac{X^{1-F/\log T}\sqrt{T}}{\varepsilon}.$$
-  -/)
-  (proof := /--
-    Note that $|I_3(\nu,\varepsilon,X,T)|=$
-    $$\left|\frac{1}{2\pi i}\int_{-T}^T\left(-\frac{\zeta'}{\zeta}(\sigma'+it)\right)
-      \,\mathcal{M}(\tilde{1}_\varepsilon)(\sigma'+it)\,X^{\sigma'+it}\,dt\right|
-      \ll\int_{-T}^T\left|\frac{\zeta'}{\zeta}(\sigma'+it)\right|
-      \cdot|\mathcal{M}(\tilde{1}_\varepsilon)(\sigma'+it)|\cdot X^{\sigma'}\,dt.$$
-    Applying Theorem \ref{LogDerivZetaLogSquaredBoundSmallt} and Lemma \ref{MellinOfSmooth1b},
-    we have that
-    $$|I_3(\nu,\varepsilon,X,T)|\ll\int_{-T}^T\log^2(2+T)
-      \cdot\frac{X^{\sigma'}}{\varepsilon\,|\sigma'+it|^2}\,dt
-      \ll\frac{X^{1-F/\log T}\,\sqrt{T}}{\varepsilon}\int_0^T\frac{dt}{|\sigma'+it|^2}.$$
-    Here we are using the fact that this integrand is symmetric in $t$ about $0$
-    and that $\log^2(2+T)\ll\sqrt{T}$ for sufficiently large $T$. Now note that,
-    by Lemma \ref{DeltaRange}, we have
-    $$\frac{1}{|\sigma'+it|^2}=\frac{1}{(1-\delta_T/3)^2+t^2}<\frac{1}{(41/42)^2+t^2}.$$
-    Thus,
-    $$|I_3(\nu,\varepsilon,X,T)|
-      \ll\frac{X^{1-F/\log T}\sqrt{T}}{\varepsilon}\int_0^T\frac{dt}{|\sigma'+it|^2}
-      \leq\frac{X^{1-F/\log T}\sqrt{T}}{\varepsilon}\int_0^\infty\frac{dt}{(41/42)^2+t^2}.$$
-    The integral on the right hand side evaluates to $21\pi/41$, which is just a constant,
-    so the desired result follows.
-  -/)
-  (proofUses := ["MellinOfSmooth1b", "DeltaRange", "LogDerivZetaLogSquaredBoundSmallt"])
-  (latexEnv := "lemma")]
-lemma I3NewBound {SmoothingF : ℝ → ℝ}
-    (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
-    (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF) : ∃ (C : ℝ) (Cnonneg : 0 ≤ C),
-    ∀ {ε X T : ℝ} (εinIoo : ε ∈ Ioo 0 1) (Xgt3 : 3 < X) (Tgt3 : 3 < T),
-    let σ' := 1 - F / Real.log T
-    ‖I3New SmoothingF ε X T σ'‖ ≤ C * (X ^ (1 - F / Real.log T) * Real.sqrt T) / ε := by
-  sorry
-
-
-
-@[blueprint
-  (title := "SmoothedChebyshevPull3")
-  (statement := /--
-    We have that
-    $$\psi_\varepsilon(X)=\mathcal{M}(\tilde{1}_\varepsilon)(1)\,X^1+I_1-I_2+I_3+I_4+I_5.$$
-  -/)
-  (proof := /--
-    Pull contours and accumulate the pole of $\zeta'/\zeta$ at $s=1$.
-  -/)]
-theorem SmoothedChebyshevPull3 {SmoothingF : ℝ → ℝ} {ε : ℝ} (ε_pos : 0 < ε)
-    (ε_lt_one : ε < 1)
-    (X : ℝ) (X_gt : 3 < X)
-    {T : ℝ} (T_pos : 0 < T) {σ' : ℝ}
-    (σ'_pos : 0 < σ') (σ'_lt_one : σ' < 1)
-    (holoOn : HolomorphicOn (ζ' / ζ) ((Icc σ' 2) ×ℂ (Icc (-T) T) \ {1}))
-    (suppSmoothingF : Function.support SmoothingF ⊆ Icc (1 / 2) 2)
-    (SmoothingFnonneg : ∀ x > 0, 0 ≤ SmoothingF x)
-    (mass_one : ∫ x in Ioi 0, SmoothingF x / x = 1)
-    (ContDiffSmoothingF : ContDiff ℝ 1 SmoothingF) :
-    SmoothedChebyshev SmoothingF ε X =
-      I1New SmoothingF ε X T -
-      I2New SmoothingF ε T X σ' +
-      I3New SmoothingF ε T X σ' +
-      I4New SmoothingF ε T X σ' +
-      I5New SmoothingF ε X T
-      + 𝓜 (fun x ↦ (Smooth1 SmoothingF ε x : ℂ)) 1 * X := by
-  unfold SmoothedChebyshev VerticalIntegral'
-  have X_eq_gt_one : 1 < 1 + (Real.log X)⁻¹ := by nth_rewrite 1 [← add_zero 1]; bound
-  have X_eq_lt_two : (1 + (Real.log X)⁻¹) < 2 := by
-      rw [← one_add_one_eq_two]; gcongr; exact inv_lt_one_of_one_lt₀ <| logt_gt_one X_gt.le
-  have X_eq_le_two : 1 + (Real.log X)⁻¹ ≤ 2 := X_eq_lt_two.le
-  rw [verticalIntegral_split_three (a := -T) (b := T)]
-  swap
-  · exact SmoothedChebyshevPull1_aux_integrable ε_pos ε_lt_one X_gt X_eq_gt_one
-        X_eq_le_two suppSmoothingF SmoothingFnonneg mass_one ContDiffSmoothingF
-  · have temp : ↑(1 + (Real.log X)⁻¹) = (1 : ℂ) + ↑(Real.log X)⁻¹ := by simp
-    unfold I1New; simp only [smul_eq_mul, mul_add, temp, sub_eq_add_neg, add_assoc,
-      add_left_cancel_iff]
-    unfold I5New; nth_rewrite 6 [add_comm]; simp only [← add_assoc]
-    rw [add_right_cancel_iff, ← add_right_inj (1 / (2 * ↑π * I) *
-        -VIntegral (SmoothedChebyshevIntegrand SmoothingF ε X) (1 + (Real.log X)⁻¹) (-T) T),
-        ← mul_add, ← sub_eq_neg_add, sub_self, mul_zero]
-    unfold VIntegral I2New I3New I4New
-    simp only [smul_eq_mul, temp, ← add_assoc, ← mul_neg, ← mul_add]
-    let fTempRR : ℝ → ℝ → ℂ := fun x ↦ fun y ↦
-        SmoothedChebyshevIntegrand SmoothingF ε X ((x : ℝ) + (y : ℝ) * I)
-    let fTempC : ℂ → ℂ := fun z ↦ fTempRR z.re z.im
-    have : ∫ (y : ℝ) in -T..T,
-        SmoothedChebyshevIntegrand SmoothingF ε X (1 + ↑(Real.log X)⁻¹ + ↑y * I) =
-        ∫ (y : ℝ) in -T..T, fTempRR (1 + (Real.log X)⁻¹) y := by unfold fTempRR; simp [temp]
-    rw [this]
-    have : ∫ (σ₀ : ℝ) in σ'..1 + (Real.log X)⁻¹,
-        SmoothedChebyshevIntegrand SmoothingF ε X (↑σ₀ - ↑T * I) =
-        ∫ (x : ℝ) in σ'..1 + (Real.log X)⁻¹, fTempRR x (-T) := by
-        unfold fTempRR; simp [ofReal_neg, neg_mul, sub_eq_add_neg]
-    rw [this]
-    have : ∫ (t : ℝ) in -T..T,
-        SmoothedChebyshevIntegrand SmoothingF ε X (↑σ' + ↑t * I) =
-        ∫ (y : ℝ) in -T..T, fTempRR σ' y := rfl
-    rw [this]
-    have : ∫ (σ₀ : ℝ) in σ'..1 + (Real.log X)⁻¹,
-        SmoothedChebyshevIntegrand SmoothingF ε X (↑σ₀ + ↑T * I) =
-        ∫ (x : ℝ) in σ'..1 + (Real.log X)⁻¹, fTempRR x T := rfl
-    rw [this]
-    have : (((I * -∫ (y : ℝ) in -T..T, fTempRR (1 + (Real.log X)⁻¹) y) +
-        -∫ (x : ℝ) in σ'..1 + (Real.log X)⁻¹, fTempRR x (-T)) +
-        I * ∫ (y : ℝ) in -T..T, fTempRR σ' y) +
-        ∫ (x : ℝ) in σ'..1 + (Real.log X)⁻¹, fTempRR x T =
-        -(2 * ↑π * I) * RectangleIntegral' fTempC (σ' - T * I) (1 + ↑(Real.log X)⁻¹ + T * I) := by
-        unfold RectangleIntegral' RectangleIntegral HIntegral VIntegral fTempC
-        simp only [mul_neg, one_div, mul_inv_rev, inv_I, neg_mul, sub_im, ofReal_im, mul_im,
-          ofReal_re, I_im, mul_one, I_re, mul_zero, add_zero, zero_sub, ofReal_neg, add_re,
-          neg_re, mul_re, sub_self, neg_zero, add_im, neg_im, zero_add, sub_re, sub_zero,
-          ofReal_inv, one_re, inv_re, normSq_ofReal, div_self_mul_self', one_im, inv_im,
-          zero_div, ofReal_add, ofReal_one, smul_eq_mul, neg_neg]
-        ring_nf
-        simp only [I_sq, neg_mul, one_mul, ne_eq, ofReal_eq_zero, pi_ne_zero, not_false_eq_true,
-          mul_inv_cancel_right₀, sub_neg_eq_add, I_pow_three]
-        ring_nf
-    rw [this]
-    field_simp
-    rw [mul_comm, eq_comm, neg_add_eq_zero]
-    have pInRectangleInterior : (Rectangle (σ' - ↑T * I) (1 + (Real.log X)⁻¹ + T * I) ∈ nhds 1) := by
-        refine rectangle_mem_nhds_iff.mpr <| mem_reProdIm.mpr ?_
-        simp only [sub_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
-            sub_zero, ofReal_inv, add_re, one_re, inv_re, normSq_ofReal, div_self_mul_self', add_zero,
-            sub_im, mul_im, zero_sub, add_im, one_im, inv_im, neg_zero, zero_div, zero_add]
-        constructor
-        · unfold uIoo; rw [min_eq_left (by linarith), max_eq_right (by linarith)]
-          exact mem_Ioo.mpr ⟨σ'_lt_one, by linarith⟩
-        · unfold uIoo; rw [min_eq_left (by linarith), max_eq_right (by linarith)]
-          exact mem_Ioo.mpr ⟨by linarith, by linarith⟩
-    apply ResidueTheoremOnRectangleWithSimplePole'
-    · simp; linarith
-    · simp; linarith
-    · simp only [one_div]; exact pInRectangleInterior
-    ·   apply DifferentiableOn.mul
-        ·   apply DifferentiableOn.mul
-            ·   simp only [re_add_im]
-                have : (fun z ↦ -ζ' z / ζ z) = -(ζ' / ζ) := by ext; simp; ring
-                rw [this]; apply DifferentiableOn.neg; apply holoOn.mono
-                apply Set.sdiff_subset_sdiff_left; apply reProdIm_subset_iff'.mpr; left
-                simp only [sub_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
-                    sub_zero, one_div, ofReal_inv, add_re, one_re, inv_re, normSq_ofReal,
-                    div_self_mul_self', add_zero, sub_im, mul_im, zero_sub, add_im, one_im, inv_im,
-                    neg_zero, zero_div, zero_add]
-                constructor <;> apply uIcc_subset_Icc <;> constructor <;> linarith
-            ·   intro s hs; apply DifferentiableAt.differentiableWithinAt; simp only [re_add_im]
-                apply Smooth1MellinDifferentiable ContDiffSmoothingF suppSmoothingF ⟨ε_pos, ε_lt_one⟩ SmoothingFnonneg mass_one
-                have := mem_reProdIm.mp hs.1 |>.1
-                simp only [sub_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
-                    sub_zero, one_div, ofReal_inv, add_re, one_re, inv_re, normSq_ofReal,
-                    div_self_mul_self', add_zero] at this
-                rw [uIcc_of_le (by linarith)] at this; linarith [this.1]
-        ·   intro s hs; apply DifferentiableAt.differentiableWithinAt; simp only [re_add_im]
-            apply DifferentiableAt.const_cpow (by fun_prop); left; norm_cast; linarith
-    ·   let U : Set ℂ := Rectangle (σ' - ↑T * I) (1 + (Real.log X)⁻¹ + T * I)
-        let f : ℂ → ℂ := fun z ↦ -ζ' z / ζ z
-        let g : ℂ → ℂ := fun z ↦ 𝓜 (fun x ↦ ↑(Smooth1 SmoothingF ε x)) z * ↑X ^ z
-        unfold fTempC fTempRR SmoothedChebyshevIntegrand
-        simp only [re_add_im]
-        have g_holc : HolomorphicOn g U := by
-            intro u uInU
-            apply DifferentiableAt.differentiableWithinAt; simp only [g]
-            apply DifferentiableAt.mul
-            ·   apply Smooth1MellinDifferentiable ContDiffSmoothingF suppSmoothingF ⟨ε_pos, ε_lt_one⟩ SmoothingFnonneg mass_one
-                simp only [ofReal_inv, U] at uInU; unfold Rectangle at uInU
-                rw[Complex.mem_reProdIm] at uInU; have := uInU.1
-                simp only [sub_re, ofReal_re, mul_re, I_re, mul_zero, ofReal_im, I_im, mul_one, sub_self,
-                    sub_zero, add_re, one_re, inv_re, normSq_ofReal, div_self_mul_self', add_zero] at this
-                rw [uIcc_of_le (by linarith)] at this; linarith [this.1]
-            ·   unfold HPow.hPow instHPow
-                apply DifferentiableAt.const_cpow differentiableAt_fun_id
-                left; norm_cast; linarith
-        have f_near_p : (f - fun (z : ℂ) => 1 * (z - 1)⁻¹) =O[nhdsWithin 1 {1}ᶜ] (1 : ℂ → ℂ) := by
-            simp only [one_mul, f]; exact riemannZetaLogDerivResidueBigO
-        convert ResidueMult g_holc pInRectangleInterior f_near_p using 1
-        ext; simp [f, g]; ring
-
-
-
-blueprint_comment /--
-\begin{theorem}[StrongPNT]\label{StrongPNT}
     We have
-    $$\sum_{n\leq x}\Lambda(n)=x+O\left(x\exp(-c\sqrt{\log x})\right).$$
-\end{theorem}
--/
+    $$\sum_{n \leq x}\Lambda(n)=x+O(x \exp(-c(\log x)^{1/2})).$$
+  -/)
+  (proof := /-- This follows as a corollary of
+    Theorems \ref{GenStrengthPNT} and \ref{LogDerivZetaUniformLogSquaredBound}. -/)
+  (latexEnv := "theorem")]
+theorem StrongPNT : ∃ c > 0,
+    (ψ - id) =O[atTop]
+      fun (x : ℝ) ↦ x * Real.exp (-c * (Real.log x) ^ ((1 : ℝ) / 2)) := by
+  have := GenStrengthPNT LogDerivZetaBoundedAndHolo12 (by linarith) (by linarith); ring_nf at this
+  simpa only [gt_iff_lt, one_div, neg_mul] using this
 
-blueprint_comment /--
-\begin{proof}
-\uses{SmoothedChebyshevClose, SmoothedChebyshevPull3, MellinOfSmooth1c, I1NewBound, I2NewBound,
-  I3NewBound, I4NewBound, I5NewBound}
-    By Theorem \ref{SmoothedChebyshevClose} and \ref{SmoothedChebyshevPull3} we have that
-    $$\mathcal{M}(\tilde{1}_\varepsilon)(1)\,x^1+I_1-I_2+I_3+I_4+I_5
-      =\psi(x)+O(\varepsilon x\log x).$$
-    Applying Theorem \ref{MellinOfSmooth1c} and Lemmas \ref{I1NewBound}, \ref{I2NewBound},
-    \ref{I3NewBound}, \ref{I4NewBound}, and \ref{I5NewBound} we have that
-    $$\psi(x)=x+O(\varepsilon x)+O(\varepsilon x\log x)
-      +O\left(\frac{x}{\varepsilon\sqrt{T}}\right)
-      +O\left(\frac{x^{1-F/\log T}\sqrt{T}}{\varepsilon}\right).$$
-    We absorb the $O(\varepsilon x)$ term into the $O(\varepsilon x\log x)$ term and
-    balance the last two terms in $T$.
-    $$\frac{x}{\varepsilon\sqrt{T}}
-      =\frac{x^{1-F/\log T}\sqrt{T}}{\varepsilon}\implies T
-      =\exp(\sqrt{F\log x}).$$
-    Thus,
-    $$\psi(x)=x+O(\varepsilon x\log x)
-      +O\left(\frac{x}{\displaystyle\varepsilon\exp((1/2)\cdot\sqrt{F\log x})}\right).$$
-    Now we balance the last two terms in $\varepsilon$.
-    $$\varepsilon x\log x
-      =\frac{x}{\displaystyle\varepsilon\exp((1/2)\cdot\sqrt{F\log x})}
-      \implies\varepsilon\log x
-      =\frac{\displaystyle\sqrt{\log x}}{\displaystyle\exp((1/4)\cdot\sqrt{F\log x})}.$$
-    Thus,
-    $$\psi(x)=x+O\left(x\exp(-(\sqrt{F}/4)\cdot\sqrt{\log x})\sqrt{\log x}\right).$$
-    Absorbing the $\displaystyle\sqrt{\log x}$ into the
-    $\displaystyle\exp(-(\sqrt{F}/4)\cdot\sqrt{\log x})$ completes the proof.
-\end{proof}
--/
-
--- *** Prime Number Theorem *** The `ChebyshevPsi` function is asymptotic to `x`.
--- theorem PrimeNumberTheorem : ∃ (c : ℝ) (hc : c > 0),
---     (ChebyshevPsi - id) =O[atTop] (fun (x : ℝ) ↦ x * Real.exp (-c * Real.sqrt (Real.log x))) := by
---  sorry
+/-- info: 'StrongPNT' depends on axioms: [propext, choice, Quot.sound] -/
+#guard_msgs in
+#print axioms StrongPNT

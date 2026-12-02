@@ -1,4 +1,6 @@
-import PrimeNumberTheoremAnd.LaplaceInversion
+module
+
+public import PrimeNumberTheoremAnd.LaplaceInversion
 
 /-!
 # Window error bounds for the sin-div sinc kernel
@@ -13,6 +15,8 @@ integral over `[-1, 1]` is bounded by `(D / π) · vol (Ioc (-1) 1)`.  These sup
 local-window hypothesis of `norm_fourierInvTrunc_le_of_windowed_sin_div_bounds`.
 -/
 
+public section
+
 open MeasureTheory Set
 
 /-- Pointwise bound on the sin-div windowed error term: scaling by the normalized sinc
@@ -26,7 +30,7 @@ theorem sin_div_error_pointwise_bound
         (g (x - u) - g x)‖ ≤ D / Real.pi := by
   by_cases hu : u = 0
   · simp [hu, div_nonneg hD Real.pi_pos.le]
-  · rw [if_neg hu, norm_smul]
+  · rw [ite_eq_right hu, norm_smul]
     have hscalar :
         ‖(Real.sin (T * u) / (Real.pi * u) : ℂ)‖ ≤ 1 / (Real.pi * |u|) := by
       rw [norm_div, norm_mul, Complex.norm_real, Complex.norm_real, Complex.norm_real]

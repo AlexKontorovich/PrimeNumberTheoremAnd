@@ -1,9 +1,13 @@
-import Mathlib.Analysis.Convex.Deriv
-import Mathlib.Analysis.Convex.Jensen
-import Mathlib.Data.List.Sort
-import LeanCert.Tactic.IntervalAuto
-import PrimeNumberTheoremAnd.IEANTN.BKLNW.BKLNW
-import PrimeNumberTheoremAnd.IEANTN.BKLNW.BKLNW_a2_bounds
+module
+
+public import Mathlib.Analysis.Convex.Deriv
+public import Mathlib.Analysis.Convex.Jensen
+public import Mathlib.Data.List.Sort
+public import LeanCert.Tactic.IntervalAuto
+public import PrimeNumberTheoremAnd.IEANTN.BKLNW.BKLNW
+public import PrimeNumberTheoremAnd.IEANTN.BKLNW.BKLNW_a2_bounds
+
+@[expose] public section
 
 open Real Set Finset
 
@@ -187,7 +191,7 @@ private lemma B_le_of_forall_log (k n : ℕ) (a : ℕ → ℝ) (ε : ℝ → ℝ
         (∑ ℓ ∈ Finset.Icc 1 n, a ℓ * y ^ k * Real.exp (-((ℓ : ℝ) / (ℓ + 1) * y))) + ε b * y ^ k ≤ C) :
     B k n a ε b b' ≤ C := by
   unfold B
-  haveI h_nonempty : Nonempty (Set.Icc (exp b) (exp b')) := by
+  have h_nonempty : Nonempty (Set.Icc (exp b) (exp b')) := by
     refine ⟨exp b, ?_⟩
     simp only [Set.mem_Icc, le_refl, true_and]
     exact exp_le_exp.mpr hbb'

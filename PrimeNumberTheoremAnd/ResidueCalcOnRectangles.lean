@@ -1,11 +1,14 @@
-import Architect
-import Mathlib.Analysis.Complex.CauchyIntegral
-import Mathlib.Analysis.Complex.Convex
-import Mathlib.Analysis.Complex.RemovableSingularity
-import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
-import Mathlib.Analysis.Meromorphic.NormalForm
-import PrimeNumberTheoremAnd.Rectangle
-import PrimeNumberTheoremAnd.Tactic.AdditiveCombination
+module
+
+public import Architect
+public import Mathlib.Analysis.Complex.CauchyIntegral
+public import Mathlib.Analysis.Complex.Convex
+public import Mathlib.Analysis.Complex.RemovableSingularity
+public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
+public import Mathlib.Analysis.Meromorphic.NormalForm
+public import PrimeNumberTheoremAnd.Rectangle
+
+@[expose] public section
 
 open Complex BigOperators Nat Classical Real Topology Filter
 open Set MeasureTheory intervalIntegral Asymptotics
@@ -393,7 +396,7 @@ lemma RectanglePullToNhdOfPole' [CompleteSpace E] {z₀ z₁ z₂ z₃ p : ℂ}
   have h₇ := RectangleIntegralHSplit' hright' hright
   have h₈ := fHolo.vanishesOnRectangle hright''
   simp only [re_add_im] at *
-  additive_combination h₁ + h₂ + h₃ + h₄ + h₅ + h₆ + h₇ + h₈
+  linear_combination (norm := abel) h₁ + h₂ + h₃ + h₄ + h₅ + h₆ + h₇ + h₈
 
 blueprint_comment /--
 The next lemma allows to zoom a big rectangle down to a small
@@ -546,10 +549,10 @@ lemma integral_const_div_re_add_self (hx : x ≠ 0) :
     A / I * I * (arctan (y₂ / -x) - arctan (y₁ / -x)) := by
   have l1 {y : ℝ} : A / (x + y * I) = A / I / (y + ↑(-x) * I) := by
     have e1 : x + y * I ≠ 0 := by
-      contrapose! hx
+      contrapose hx
       simpa using congr_arg re hx
     have e2 : y + I * ↑(-x) ≠ 0 := by
-      contrapose! hx
+      contrapose hx
       simpa using congr_arg im hx
     field_simp [*]
     push_cast

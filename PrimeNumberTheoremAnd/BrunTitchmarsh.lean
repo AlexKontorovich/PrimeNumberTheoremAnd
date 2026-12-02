@@ -4,20 +4,22 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Arend Mellendijk
 -/
 
-import Mathlib.Algebra.Order.Floor.Semifield
-import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import Mathlib.Analysis.SpecialFunctions.Log.Base
-import Mathlib.NumberTheory.Primorial
-import PrimeNumberTheoremAnd.Mathlib.Analysis.Asymptotics.Asymptotics
-import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Selberg
-import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.SelbergBounds
+module
+
+public import Mathlib.Algebra.Order.Floor.Semifield
+public import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import Mathlib.Analysis.SpecialFunctions.Log.Base
+public import Mathlib.NumberTheory.Primorial
+public import PrimeNumberTheoremAnd.Mathlib.Analysis.Asymptotics.Asymptotics
+public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Selberg
+public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.SelbergBounds
 
 open Sieve SelbergSieve BoundingSieve
 open Filter Asymptotics
 open scoped Nat ArithmeticFunction BigOperators ArithmeticFunction.zeta ArithmeticFunction.omega
 
-noncomputable section
+@[expose] public noncomputable section
 namespace BrunTitchmarsh
 
 /-- Sifting primes ≤ z from the interval [x, x+y] -/
@@ -31,7 +33,7 @@ def primeInterSieve (x y z : ℝ) (hz : 1 ≤ z) : SelbergSieve where
   nu := (ζ : ArithmeticFunction ℝ).pdiv .id
   nu_mult := by arith_mult
   nu_pos_of_prime := fun p hp _ ↦ by
-    simp [if_neg hp.ne_zero, Nat.pos_of_ne_zero hp.ne_zero]
+    simp [ite_eq_right hp.ne_zero, Nat.pos_of_ne_zero hp.ne_zero]
   nu_lt_one_of_prime := fun p hp _ ↦ by
     simp only [ArithmeticFunction.pdiv_apply, ArithmeticFunction.natCoe_apply,
       ArithmeticFunction.zeta_apply, hp.ne_zero, ↓reduceIte, Nat.cast_one,
@@ -135,7 +137,7 @@ theorem rem_eq (d : ℕ) (hd : d ≠ 0) :
       ↑(⌊x + y⌋₊ / d - (⌈x⌉₊ - 1) / d) - (↑d)⁻¹ * y := by
   unfold rem
   rw [multSum_eq x y z hx hz d hd]
-  simp [primeInterSieve, if_neg hd]
+  simp [primeInterSieve, ite_eq_right hd]
 
 theorem Nat.ceil_le_self_add_one (x : ℝ) (hx : 0 ≤ x) : Nat.ceil x ≤ x + 1 := by
   trans Nat.floor x + 1
@@ -345,9 +347,8 @@ theorem card_range_filter_prime_isBigO :
     apply isBigO_of_le
     intro N
     simp only [RCLike.norm_natCast, one_div, Real.norm_eq_abs]
-    rw [abs_of_nonneg]
+    rw [abs_of_nonneg (by positivity)]
     convert tmp N using 4 <;> norm_num
-    positivity
   _ =O[atTop] _ :=
     ((isBigO_refl ..).const_mul_left ..).add (err_isBigO.natCast.const_mul_left _)
 
@@ -509,7 +510,7 @@ theorem card_range_filter_isPrimePow_le :
   convert_to (fun N ↦ ((Finset.range N).filter IsPrimePow).card : ℕ → ℝ) =O[⊤]
       (fun N ↦ (N / Real.log N))
   · simp only [isBigO_top, RCLike.norm_natCast, norm_div, Real.norm_eq_abs]
-    peel with C N
+    congr! 3 with C N
     by_cases hN : N = 0
     · simp [hN]
     rw [abs_of_nonneg]

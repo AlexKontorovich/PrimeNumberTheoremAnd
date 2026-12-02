@@ -1,21 +1,26 @@
-import Mathlib.Algebra.Order.Field.GeomSum
-import Mathlib.Analysis.SumIntegralComparisons
-import Mathlib.NumberTheory.Chebyshev
-import Mathlib.NumberTheory.Harmonic.EulerMascheroni
-import Mathlib.NumberTheory.LSeries.PrimesInAP
-import Mathlib.NumberTheory.LSeries.RiemannZeta
-import Mathlib.NumberTheory.Harmonic.GammaDeriv
-import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
-import Mathlib.Analysis.SpecialFunctions.Integrability.LogMeromorphic
-import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
-import Mathlib.NumberTheory.EulerProduct.ExpLog
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
-import Mathlib.Analysis.SpecialFunctions.Log.Summable
-import Mathlib.Algebra.Group.Submonoid.BigOperators
-import PrimeNumberTheoremAnd.EulerMaclaurin
-import Architect
+module
 
+public import Architect
+public import Mathlib.Algebra.Group.Submonoid.BigOperators
+public import Mathlib.Algebra.Order.Field.GeomSum
+public import Mathlib.Algebra.Order.Floor.Semifield
+public import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.Analysis.SpecialFunctions.Complex.Analytic
+public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
+public import Mathlib.Analysis.SpecialFunctions.Integrability.Log
+public import Mathlib.Analysis.SpecialFunctions.Log.Summable
+public import Mathlib.Analysis.SumIntegralComparisons
+public import Mathlib.NumberTheory.Chebyshev
+public import Mathlib.NumberTheory.EulerProduct.DirichletLSeries
+public import Mathlib.NumberTheory.EulerProduct.ExpLog
+public import Mathlib.NumberTheory.Harmonic.EulerMascheroni
+public import Mathlib.NumberTheory.Harmonic.GammaDeriv
+public import Mathlib.NumberTheory.LSeries.PrimesInAP
+public import Mathlib.NumberTheory.LSeries.RiemannZeta
+public import PrimeNumberTheoremAnd.EulerMaclaurin
+
+
+@[expose] public section
 
 theorem Filter.EventuallyEq.iff_eventually {α : Type _} {β : Type _} {l : Filter α} {f g : α → β} : f =ᶠ[l] g ↔ ∀ᶠ (x : α) in l, f x = g x := by rfl
 
@@ -1231,7 +1236,7 @@ theorem log_zeta_eq_sum (s : ℝ) (hs : 1 < s) :
   have hsupp : Function.support F ⊆ {n : ℕ | IsPrimePow n} := by
     intro n hn
     rw [Function.mem_support] at hn
-    simp only [Set.mem_setOf_eq]
+    simp only [Set.mem_ofPred_eq]
     by_contra hpp
     apply hn
     simp only [hF, vonMangoldt_eq_zero_iff.mpr hpp, zero_div]
@@ -1383,7 +1388,7 @@ theorem log_zeta_eq_integ_aux (s : ℝ) (hs : 1 < s) :
     set A : Set ℝ := Set.Ioi (1:ℝ) ∩ Set.Ici (d:ℝ) with hA
     have hae : A =ᵐ[volume] Set.Ioi (d:ℝ) := by
       have h1 : A =ᵐ[volume] (Set.Ici (1:ℝ) ∩ Set.Ici (d:ℝ) : Set ℝ) :=
-        MeasureTheory.ae_eq_set_inter MeasureTheory.Ioi_ae_eq_Ici (ae_eq_refl _)
+        MeasureTheory.ae_eq_set_inter MeasureTheory.Ioi_ae_eq_Ici Filter.EventuallyEqSet.rfl
       rw [Set.Ici_inter_Ici, max_eq_right hdR] at h1
       exact h1.trans MeasureTheory.Ioi_ae_eq_Ici.symm
     rw [MeasureTheory.setIntegral_congr_set hae]
@@ -1401,7 +1406,7 @@ theorem log_zeta_eq_integ_aux (s : ℝ) (hs : 1 < s) :
         (volume.restrict (Set.Ioi (1:ℝ)))
       ↔ MeasureTheory.IntegrableOn ((Set.Ici (d:ℝ)).indicator fun x => x ^ (-s))
           (Set.Ioi (1:ℝ)) volume from Iff.rfl,
-      MeasureTheory.integrableOn_indicator_iff measurableSet_Ici]
+      MeasureTheory.integrableOn_indicator_iff measurableSet_Ici.nullMeasurableSet]
     apply MeasureTheory.IntegrableOn.mono_set
       (integrableOn_Ioi_rpow_of_lt (by linarith : (-s:ℝ) < -1) (by norm_num : (0:ℝ) < 1/2))
     intro x hx
@@ -2214,10 +2219,9 @@ lemma M_eq_f.sum_primes :
 
 lemma tsum_primes_eq_tsum_ite (f : ℕ → ℝ) :
     ∑' (n : Nat.Primes), f n = ∑' (n : ℕ), if n.Prime then f n else 0 := by
-  convert! _root_.tsum_subtype Nat.Prime f using 2
+  convert! _root_.tsum_subtype {p | p.Prime} f using 2
   ext
   simp [Set.indicator]
-  congr
 
 lemma tsum_M_eq_f_eq_tsum :
     -∑' (n : ℕ), M_eq_f n = ∑' p : ℕ, if p.Prime then log (1 - 1 / p) + 1 / p else 0 := by
@@ -2337,7 +2341,6 @@ lemma sum_one_div_sq_le {N : ℝ} (hN : 1 ≤ N) :
     gcongr
   · convert! integrableOn_add_rpow_Ioi_of_lt (by norm_num : (-2 : ℝ) < -1) (by linarith : -N < 0) using 2
     simp
-    rfl
   · exact fun _ _ ↦ (by positivity)
 
 lemma sum_M_eq_summand_le {N : ℕ} (hN : 0 < N) :

@@ -1,12 +1,16 @@
-import Architect
-import PrimeNumberTheoremAnd.IEANTN.RosserSchoenfeld.RosserSchoenfeldPrime
-import PrimeNumberTheoremAnd.IEANTN.SecondaryDefinitions
-import PrimeNumberTheoremAnd.IEANTN.Buthe
-import PrimeNumberTheoremAnd.IEANTN.Dusart
-import PrimeNumberTheoremAnd.IEANTN.RosserSchoenfeld.RSPrimeLower
-import PrimeNumberTheoremAnd.IEANTN.FioriKadiriSwidinsky.FioriKadiriSwidinsky
-import PrimeNumberTheoremAnd.IEANTN.LogTables
-import PrimeNumberTheoremAnd.IEANTN.PrimeTables
+module
+
+public import Architect
+public import PrimeNumberTheoremAnd.IEANTN.RosserSchoenfeld.RosserSchoenfeldPrime
+public import PrimeNumberTheoremAnd.IEANTN.SecondaryDefinitions
+public import PrimeNumberTheoremAnd.IEANTN.Buthe
+public import PrimeNumberTheoremAnd.IEANTN.Dusart
+public import PrimeNumberTheoremAnd.IEANTN.RosserSchoenfeld.RSPrimeLower
+public import PrimeNumberTheoremAnd.IEANTN.FioriKadiriSwidinsky.FioriKadiriSwidinsky
+public import PrimeNumberTheoremAnd.IEANTN.LogTables
+public import PrimeNumberTheoremAnd.IEANTN.PrimeTables
+
+@[expose] public section
 
 blueprint_comment /--
 \section{Results from the TME-EMT wiki}
@@ -1033,7 +1037,7 @@ theorem p_n_gt_1 (n : ℕ) (hn : n ≥ 2) :
         intro n hn
         induction n, hn using Nat.le_induction with
         | base => exact Nat.Prime.two_le (Nat.prime_nth_prime 0) |> Nat.succ_le_of_lt
-        | succ n _ ih => exact Nat.succ_le_of_lt (lt_of_le_of_lt ih (Nat.nth_strictMono Nat.infinite_setOf_prime (Nat.pred_lt (by positivity))))
+        | succ n _ ih => exact Nat.succ_le_of_lt (lt_of_le_of_lt ih (Nat.nth_strictMono Nat.infinite_setOfPred_prime (Nat.pred_lt (by positivity))))
       exact this n (by omega)
     have h_dusart : (nth_prime' n : ℝ) ≥ n * (log (nth_prime' n) - 1.112) := by
       have h_pi_le : (n : ℝ) ≤ (nth_prime' n : ℝ) / (log (nth_prime' n) - 1.112) := by
