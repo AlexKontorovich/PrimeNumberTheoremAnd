@@ -1,9 +1,13 @@
-import Architect
-import Mathlib.Analysis.Calculus.ContDiff.Basic
-import Mathlib.MeasureTheory.Integral.Asymptotics
-import PrimeNumberTheoremAnd.Mathlib.Analysis.Asymptotics.Uniformly
-import PrimeNumberTheoremAnd.ResidueCalcOnRectangles
-import PrimeNumberTheoremAnd.Wiener
+module
+
+public import Architect
+public import Mathlib.Analysis.Calculus.ContDiff.Basic
+public import Mathlib.MeasureTheory.Integral.Asymptotics
+public import PrimeNumberTheoremAnd.Mathlib.Analysis.Asymptotics.Uniformly
+public import PrimeNumberTheoremAnd.ResidueCalcOnRectangles
+public import PrimeNumberTheoremAnd.Wiener
+
+@[expose] public section
 
 set_option lang.lemmaCmd true
 
@@ -522,7 +526,7 @@ lemma vertIntBound (xpos : 0 < x) (σ_gt_one : 1 < σ) :
       simp_rw [integral_undef this, le_rfl]
     rw [Pi.le_def]
     intro t
-    gcongr <;> apply sqrt_le_sqrt
+    gcongr <;> rw [Complex.norm_def] <;> apply sqrt_le_sqrt
     · simp_rw [normSq_add_mul_I, add_le_add_iff_right, one_le_pow₀ σ_gt_one.le]
     · rw [add_right_comm, ← ofReal_one, ← ofReal_add, normSq_add_mul_I, add_le_add_iff_right]
       nlinarith
@@ -576,7 +580,7 @@ lemma vertIntBoundLeft (xpos : 0 < x) :
       simp_rw [integral_undef this, le_rfl]
     rw [Pi.le_def]
     intro t
-    gcongr <;> apply sqrt_le_sqrt
+    gcongr <;> rw [Complex.norm_def] <;> apply sqrt_le_sqrt
     · rw [normSq_add_mul_I, add_le_add_iff_right]; ring_nf; nlinarith
     · rw [(by push_cast; ring : σ + t * I + 1 = ofReal (σ + 1) + t * I),
         normSq_add_mul_I, add_le_add_iff_right]; ring_nf; nlinarith
@@ -960,7 +964,7 @@ lemma residueAtZero (xpos : 0 < x) : ∀ᶠ (c : ℝ) in 𝓝[>] 0,
     simpa [Complex.ext_iff] using fun h ↦ by linarith
   have fHolo : HolomorphicOn (f x) (Square 0 c \ {0}) := (isHolomorphicOn xpos).mono RectSub
   have f1Holo : HolomorphicOn ((f x) - (fun (s : ℂ) ↦ 1 / s)) (Square 0 c \ {0}) :=
-    fHolo.sub (by simpa using differentiableOn_inv.mono fun s hs ↦ hs.2)
+    fHolo.sub (by simpa using differentiableOn_inv.mono fun s (hs : s ∈ Square 0 c \ {0}) ↦ hs.2)
 
   have RectMemNhds : Square 0 c ∈ 𝓝 0 := square_mem_nhds 0 (ne_of_gt cpos)
   /--

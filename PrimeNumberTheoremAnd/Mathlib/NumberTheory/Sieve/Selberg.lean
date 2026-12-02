@@ -5,8 +5,10 @@ Author: Arend Mellendijk
 
 ! This file was ported from Lean 3 source module selberg
 -/
-import Batteries.Tactic.Lemma
-import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Basic
+module
+
+public import Batteries.Tactic.Lemma
+public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Basic
 
 /-!
 # The Selberg Sieve
@@ -16,7 +18,7 @@ This file proves `selberg_bound_simple`, the main theorem of the Selberg.
 
 set_option lang.lemmaCmd true
 
-noncomputable section
+@[expose] public noncomputable section
 
 open scoped BigOperators Classical SelbergSieve ArithmeticFunction.Moebius ArithmeticFunction.omega
 
@@ -137,7 +139,7 @@ lemma sum_mul_subst (k n : ℕ) {f : ℕ → ℝ} (h : ∀ l, l ∣ n → ¬ k �
     rw [sum_eq_single (l/k)]
     · rw[ite_eq_left]; rw [Nat.mul_div_cancel' hkl]
     · intro m _ hmlk
-      apply ite_eq_right; revert hmlk; contrapose!; intro hlkm
+      apply ite_eq_right; revert hmlk; contrapose; intro hlkm
       rw [hlkm, mul_comm, Nat.mul_div_cancel];
       apply Nat.pos_of_dvd_of_pos hkn (Nat.pos_of_ne_zero hn)
     · contrapose!; intro _

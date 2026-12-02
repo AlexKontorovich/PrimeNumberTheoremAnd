@@ -1,13 +1,17 @@
-import Architect
-import Mathlib.Algebra.Lie.OfAssociative
-import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
-import Mathlib.Analysis.CStarAlgebra.Classes
-import Mathlib.Analysis.Complex.HasPrimitives
-import Mathlib.Data.Rat.Cast.OfScientific
-import Mathlib.Algebra.Order.Star.Real
-import Mathlib.RingTheory.SimpleRing.Principal
-import Mathlib.Analysis.Complex.BorelCaratheodory
-import PrimeNumberTheoremAnd.MediumPNT
+module
+
+public import Architect
+public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Finset
+public import Mathlib.Analysis.CStarAlgebra.Classes
+public import Mathlib.Analysis.Complex.HasPrimitives
+public import Mathlib.Data.Rat.Cast.OfScientific
+public import Mathlib.Algebra.Order.Star.Real
+public import Mathlib.RingTheory.SimpleRing.Principal
+public import Mathlib.Analysis.Complex.BorelCaratheodory
+public import PrimeNumberTheoremAnd.MediumPNT
+
+@[expose] public section
 
 open Nat Filter Topology Set Function Complex Real ComplexConjugate MeasureTheory
 
@@ -30,10 +34,19 @@ local notation "ψ" => ChebyshevPsi
 @[blueprint "AnalyticOn.norm_le_of_norm_le_on_sphere"
   (title := "AnalyticOn.norm-le-of-norm-le-on-sphere")
   (statement := /--
-    An application of the Maximum modulus principle.
+    An application of the maximum modulus principle.
+
+    Let $r\leq R$. If $f$ is analytic on $\overline{\mathbb{D}_R}$ and $\|f(z)\|\leq C$ for all $z$
+    on the boundary of $\overline{\mathbb{D}_r}$, then $\|f(z)\|\leq C$
+    for all $z$ in $\overline{\mathbb{D}_r}$.
   -/)
   (proof := /--
-    This is standard in the literature.
+    By the mean value theorem for holomorphic functions, we know that for any
+    $z$ in $\overline{\mathbb{D}_r}$, one has
+    $$f(z)=\frac{1}{2\pi}\int_0^{2\pi}f(z+re^{i\theta})\,d\theta.$$
+    Thus,
+    $$|f(z)|\leq\frac{1}{2\pi}\int_0^{2\pi}|f(z+re^{i\theta})|\,d\theta
+    \leq\max_{\theta\in[0,2\pi)}|f(z+re^{i\theta})|\leq C.$$
   -/)
   (latexEnv := "lemma")]
 lemma AnalyticOn.norm_le_of_norm_le_on_sphere {C r R : ℝ} {f : ℂ → ℂ} {w : ℂ}
@@ -59,41 +72,52 @@ lemma AnalyticOn.norm_le_of_norm_le_on_sphere {C r R : ℝ} {f : ℂ → ℂ} {w
 @[blueprint "borelCaratheodory'"
   (title := "borelCaratheodory'")
   (statement := /--
-    An application of
-    \begin{verbatim}
-      Complex.borelCaratheodory_zero.
-    \end{verbatim}
+    An application of \texttt{Complex.borelCaratheodory\_zero}.
+
+    Let $0<M$ and $0<r<R$ with $f$ analytic on $\mathbb{D}_R$ with $f(0)=0$ s.t. for all $|z|<R$
+    we have $\mathfrak{R}(f(z))\leq M$. Then for all $|z|\leq r$ we have
+    $$|f(z)|\leq\frac{2Mr}{R-r}.$$
   -/)
   (proof := /--
-    This is standard in the literature.
+    Let
+    $$f_M(z)=\frac{f(z)/z}{2M-f(z)}.$$
+    Note that $2M-f(z)\neq 0$ because
+    $\Re (2M-f(z))=2M-\Re f(z)\geq M>0$. Additionally, since
+    $f(z)$ has a zero at $0$, we know that $f(z)/z$ is analytic
+    on $|z|\leq R'$ for all $r<R'<R$. Likewise, $f_M(z)$ is analytic on
+    $|z|\leq R'$.
+    Now note that $|f(z)|\leq|2M-f(z)|$ since $\Re f(z)\leq M$.
+    Thus we have that
+    $$|f_M(z)|=\frac{|f(z)|/|z|}{|2M-f(z)|}
+      \leq\frac{1}{|z|}.$$
+    Now by the maximum modulus principle, we know the maximum of
+    $|f_M|$ must occur on the boundary where $|z|=R'$. Thus,
+    $|f_M(z)|\leq 1/R'$ for all $|z|\leq R'$. So for $|z|=r$ we
+    have
+    $$|f_M(z)|=\frac{|f(z)|/r}{|2M-f(z)|}\leq\frac{1}{R'}
+    \qquad\implies\qquad R'\,|f(z)|\leq r\,|2M-f(z)|\leq 2Mr+r\,|f(z)|.$$
+    Which by algebraic manipulation gives
+    $$|f(z)|\leq\frac{2Mr}{R'-r}.$$
+    Once more, by the maximum modulus principle, we know the
+    maximum of $|f|$ must occur on the boundary $|z|=r$.
+    Now by taking the limit $R'\to R$, the desired result immediately follows.
   -/)
   (latexEnv := "theorem")]
 theorem borelCaratheodory' {M r R : ℝ} {f : ℂ → ℂ} {z : ℂ}
-    (Mpos : 0 < M) (Rpos : 0 < R) (hyp_r : r < R)
+    (Mpos : 0 < M) (rpos : 0 < r) (hyp_r : r < R)
     (analytic : AnalyticOn ℂ f (Metric.ball 0 R))
     (zeroAtZero : f 0 = 0)
     (realPartBounded : ∀ z ∈ Metric.ball 0 R, (f z).re ≤ M)
     (hyp_z : z ∈ Metric.closedBall 0 r) :
     ‖f z‖ ≤ (2 * M * r) / (R - r) := by
-  have h_borelCaratheodory : ∀ ε > 0, ‖f z‖ ≤ (2 * (M + ε) * ‖z‖) / (R - ‖z‖) := by
-    intro ε εpos;
-    apply Complex.borelCaratheodory_zero;
-    exacts [by linarith, analytic.differentiableOn,
-      fun z hz => by rw [Set.mem_ofPred_eq]; linarith [realPartBounded z hz],
-      Rpos, by exact Metric.mem_ball.mpr (lt_of_le_of_lt (Metric.mem_closedBall.mp hyp_z) hyp_r),
-      zeroAtZero]
-  have h_limit : ‖f z‖ ≤ (2 * M * ‖z‖) / (R - ‖z‖) := by
-    have h_limit : Filter.Tendsto (fun ε => (2 * (M + ε) * ‖z‖) / (R - ‖z‖))
-        (nhdsWithin 0 (Set.Ioi 0)) (nhds ((2 * M * ‖z‖) / (R - ‖z‖))) := by
-      refine tendsto_nhdsWithin_of_tendsto_nhds (Continuous.tendsto' ?_ _ _ (by ring_nf))
-      exact Continuous.div_const
-        ((continuous_const.mul (continuous_const.add continuous_id)).mul continuous_const) _
-    refine le_of_tendsto_of_tendsto tendsto_const_nhds h_limit ?_
-    exact Filter.eventually_of_mem self_mem_nhdsWithin fun ε hε => h_borelCaratheodory ε hε
-  rw [mem_closedBall_iff_norm, sub_zero] at hyp_z
-  refine le_trans h_limit ?_;
-  gcongr
-  exact mul_nonneg (mul_nonneg (zero_le_two) (le_of_lt Mpos)) (le_trans (norm_nonneg z) hyp_z)
+  simp only [Metric.mem_closedBall, dist_zero_right] at hyp_z
+  refine le_trans (Complex.borelCaratheodory_zero
+    Mpos (AnalyticOn.differentiableOn analytic) ?_ (by linarith) ?_ zeroAtZero) ?_
+  · intro z hz
+    simp only [mem_ofPred_eq, realPartBounded z hz]
+  · simp only [Metric.mem_ball, dist_zero_right]
+    linarith
+  · gcongr
 
 
 
@@ -167,7 +191,7 @@ lemma DerivativeBound {M r r' R : ℝ} {f : ℂ → ℂ} {z : ℂ}
   · exact le_of_eq (by ring)
   · intro z' hz'
     rw [smul_eq_mul, norm_mul]
-    grw[borelCaratheodory' Mpos (by grind) r'_lt_R analytic_f f_zero_at_zero  re_f_le_M
+    grw[borelCaratheodory' Mpos (by grind) r'_lt_R analytic_f f_zero_at_zero re_f_le_M
       (Metric.sphere_subset_closedBall hz')]
     suffices ‖(z' - z)⁻¹ ^ 2‖ ≤ 1 / (r' - r) ^ 2 by
       grw [this]
@@ -205,10 +229,7 @@ theorem BorelCaratheodoryDeriv {M r R : ℝ} {f : ℂ → ℂ} {z : ℂ}
     (hyp_z : z ∈ Metric.closedBall 0 r) :
     ‖deriv f z‖ ≤ 16 * M * R ^ 2 / (R - r) ^ 3 := by
   have hr' : 2 * M * ((R + r) / 2) ^ 2 / ((R - (R + r) / 2) * ((R + r) / 2 - r) ^ 2) =
-      4 * M * (R + r) ^ 2 / (R - r) ^ 3 := by
-    rw [div_eq_div_iff (mul_ne_zero (by linarith) (pow_ne_zero _ (by linarith)))
-      (pow_ne_zero _ (by linarith))]
-    ring
+      4 * M * (R + r) ^ 2 / (R - r) ^ 3 := by ring_nf; field_simp; ring_nf
   calc ‖deriv f z‖
     _ ≤ 4 * M * (R + r) ^ 2 / (R - r) ^ 3 := hr' ▸
       DerivativeBound Mpos rpos (by linarith) (by linarith)
@@ -300,7 +321,7 @@ theorem LogOfAnalyticFunction {r R : ℝ} {B : ℂ → ℂ}
       simp only [H, sub_self, Complex.exp_zero, one_div] at hc
       rw [div_eq_iff (Bnonzero z (Metric.ball_subset_closedBall hz)), mul_comm] at hc
       rw [← Complex.norm_exp, ← norm_div, div_eq_mul_inv]
-      exact enorm_eq_iff_norm_eq.mp (congrArg enorm hc)
+      exact eNorm_eq_iff_norm_eq.mp (congrArg eNorm hc)
     intro z hz
     have hBz := Bnonzero z (Metric.ball_subset_closedBall hz)
     have hB0 := Bnonzero 0 (by norm_num; linarith)
@@ -1216,8 +1237,8 @@ variable {α R : Type*} [SeminormedCommRing R] [NormMulClass R] [NormOneClass R]
  {f : α → R} {x : R}
 
 lemma HasProd.nnnorm (hfx : HasProd f x) : HasProd (‖f ·‖₊) ‖x‖₊ := by
-  simp only [HasProd, ← nnnorm_prod, SummationFilter.unconditional_filter] at ⊢ hfx
-  exact hfx.nnnorm
+  simp only [HasProd, ← nnNorm_prod, SummationFilter.unconditional_filter] at ⊢ hfx
+  exact hfx.nnNorm
 
 theorem Multipliable.nnnorm (hf : Multipliable f) : Multipliable (‖f ·‖₊) :=
   let ⟨x, hx⟩ := hf; ⟨‖x‖₊, hx.nnnorm⟩
@@ -1252,16 +1273,16 @@ lemma ZetaFixedLowerBound (t : ℝ) :
   have h₁ : 1 < ((3 : ℂ) / 2).re := by norm_num
   have h₂ : 1 < (3 : ℂ).re := by norm_num
   have h₃ : 1 < (3 / 2 + I * (t : ℂ)).re := by norm_num
-  rw [nnnorm_div, ge_iff_le,
-    div_le_iff₀ (nnnorm_pos.mpr (riemannZeta_ne_zero_of_one_le_re (by norm_num))),
+  rw [nnNorm_div, ge_iff_le,
+    div_le_iff₀ (nnNorm_pos.mpr (riemannZeta_ne_zero_of_one_le_re (by norm_num))),
     ← riemannZeta_eulerProduct_tprod h₁, ← riemannZeta_eulerProduct_tprod h₂,
     ← riemannZeta_eulerProduct_tprod h₃, (mp h₁).nnnorm_tprod, (mp h₂).nnnorm_tprod,
     (mp h₃).nnnorm_tprod, ← (mp h₃).nnnorm.tprod_mul (mp h₁).nnnorm]
   refine (mp h₂).nnnorm.tprod_le_tprod (fun p ↦ ?_) ((mp h₃).nnnorm.mul (mp h₁).nnnorm)
-  simp only [nnnorm_inv, ← mul_inv]
+  simp only [nnNorm_inv, ← mul_inv]
   have hfact : ‖1 - (p : ℂ) ^ (-3 : ℂ)‖₊ =
       ‖1 + (p : ℂ) ^ ((-3 : ℂ) / 2)‖₊ * ‖1 - (p : ℂ) ^ (-((3 : ℂ) / 2))‖₊ := by
-    rw [← nnnorm_mul]; congr 1; ring_nf; rw [← Complex.cpow_nat_mul]; ring_nf
+    rw [← nnNorm_mul]; congr 1; ring_nf; rw [← Complex.cpow_nat_mul]; ring_nf
   have hne : ∀ {s : ℂ}, 1 < s.re → (1 - (p : ℂ) ^ (-s)) ≠ 0 :=
     fun hs ↦ Complex.one_sub_prime_cpow_ne_zero p.2 hs
   rw [inv_le_inv₀, hfact]
@@ -1539,7 +1560,7 @@ theorem LogDerivZetaFinalBound {r' r R' R : ℝ} (r'_pos : 0 < r') (r'_lt_r : r'
       analyticOrderNatAt f ρ / (z - ρ)‖ ≤ (16 * r ^ 2 / (r - r') ^ 3 +
       1 / ((R ^ 2 / R' - R') * Real.log (R / R'))) * (C * Real.log |t|) := by
   have one_lt_zeta_div : (1 : ℝ) < ‖ζ ((3 / 2) : ℝ)‖₊ / ‖ζ (3 : ℝ)‖₊ := by
-    rw [coe_nnnorm, coe_nnnorm,
+    rw [coe_nnNorm, coe_nnNorm,
       one_lt_div (norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by norm_num)))]
     exact norm_zeta_strict_mono_ofReal (by linarith) (by linarith)
   have hzd : (1 : ℝ) < (‖ζ (3 / 2)‖₊ / ‖ζ 3‖₊ : ℝ) := by
@@ -1590,9 +1611,9 @@ theorem LogDerivZetaFinalBound {r' r R' R : ℝ} (r'_pos : 0 < r') (r'_lt_r : r'
       refine mul_le_mul (GlobalBound (le_trans hz' R_lt_one.le) ht) ?_
         (one_div_nonneg.mpr (norm_nonneg _)) (by linarith)
       rw [one_div_le (norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by norm_num))), one_div,
-        inv_div, ← toReal_coe_nnnorm, ENNReal.coe_toReal, ← NNReal.coe_div, ← nnnorm_div]
+        inv_div, ← toReal_coe_nnNorm, ENNReal.coe_toReal, ← NNReal.coe_div, ← nnNorm_div]
       · exact_mod_cast ZetaFixedLowerBound t
-      · simp only [coe_nnnorm, ← norm_div, norm_pos_iff, div_ne_zero_iff]
+      · simp only [coe_nnNorm, ← norm_div, norm_pos_iff, div_ne_zero_iff]
         exact ⟨riemannZeta_ne_zero_of_one_lt_re (by norm_num),
           riemannZeta_ne_zero_of_one_lt_re (by norm_num)⟩
     have ghz : z ∈ Metric.closedBall (0 : ℂ) r' \ SetOfZeros R' g := by
@@ -1611,7 +1632,7 @@ theorem LogDerivZetaFinalBound {r' r R' R : ℝ} (r'_pos : 0 < r') (r'_lt_r : r'
         congr 1
         · simp only [g_def', deriv_div_const, div_div_div_cancel_right₀ f0nonzero]
         · refine Finset.sum_congr rfl fun ρ hρ => ?_
-          rw [div_left_inj', Nat.cast_inj, g_def', analyticOrderNatAt_fun_div_const f0nonzero]
+          rw [div_left_inj₀, Nat.cast_inj, g_def', analyticOrderNatAt_fun_div_const f0nonzero]
           · simp only [f]
             refine AnalyticAt.comp (analyticAt_riemannZeta ?_)
               (AnalyticAt.add (AnalyticAt.add analyticAt_id analyticAt_const)
@@ -1638,7 +1659,7 @@ theorem LogDerivZetaFinalBound {r' r R' R : ℝ} (r'_pos : 0 < r') (r'_lt_r : r'
         (log_le_log zero_lt_two (RCLike.ofReal_le_ofReal.mp ht)))))
     rw [← Real.log_mul (by linarith) (by linarith),
       log_le_log_iff (by linarith) (mul_pos (by linarith) (by linarith))]
-    simp only [← mul_assoc, B_def, coe_nnnorm]
+    simp only [← mul_assoc, B_def, coe_nnNorm]
     exact mul_le_mul_of_nonneg_right (by linarith) (div_nonneg (norm_nonneg _) (norm_nonneg _))
 
 
@@ -2668,7 +2689,7 @@ lemma LogDerivZetaUniformLogSquaredBoundStrip : ∃ (F : ℝ) (_ : F = E / 3)
     rw [← inv_le_inv₀ (_root_.div_pos (norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by norm_num)))
       (norm_pos_iff.mpr (riemannZeta_ne_zero_of_one_lt_re (by norm_num)))) (inv_pos.mpr (norm_pos_iff.mpr zetaThreeHalfNonzero)), inv_div, inv_inv]
     have zetaLowerBound := ZetaFixedLowerBound t
-    simp only [nnnorm_div, ge_iff_le] at zetaLowerBound
+    simp only [nnNorm_div, ge_iff_le] at zetaLowerBound
     exact_mod_cast zetaLowerBound
   have ZerosBound := ZerosBound r_pos r_lt_one r_lt_R R_lt_one fAnalytic f0_1 finiteSetOf0s fz_bound
   rw [hB, one_div_mul_eq_div, cast_sum, R_over_r,
@@ -2846,6 +2867,12 @@ theorem LogDerivZetaUniformLogSquaredBound : ∃ (C : ℝ) (_ : 0 < C),
 
 
 
+blueprint_comment /--
+\section{StrongPNT}
+-/
+
+
+
 /-- A wrapper for the above theorem -/
 lemma LogDerivZetaBndUnif12 : LogDerivZetaBndUnifGenProp 1 2 := by
   refine ⟨F, ⟨FinIoo.1, by linarith [FinIoo.2]⟩, ?_⟩
@@ -2898,4 +2925,6 @@ theorem StrongPNT : ∃ c > 0,
   have := GenStrengthPNT LogDerivZetaBoundedAndHolo12 (by linarith) (by linarith); ring_nf at this
   simpa only [gt_iff_lt, one_div, neg_mul] using this
 
+/-- info: 'StrongPNT' depends on axioms: [propext, choice, Quot.sound] -/
+#guard_msgs in
 #print axioms StrongPNT

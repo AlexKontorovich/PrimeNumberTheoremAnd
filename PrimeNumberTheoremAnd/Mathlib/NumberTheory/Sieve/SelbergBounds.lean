@@ -4,10 +4,12 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Author: Arend Mellendijk
 -/
 
-import Mathlib.NumberTheory.Primorial
-import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
-import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Selberg
+module
+
+public import Mathlib.NumberTheory.Primorial
+public import Mathlib.Analysis.Asymptotics.Lemmas
+public import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
+public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Selberg
 /-!
 # Bounds for the Selberg sieve
 This file proves a number of results to help bound `Sieve.selbergSum`
@@ -24,7 +26,7 @@ open scoped Nat ArithmeticFunction BigOperators Classical ArithmeticFunction.zet
   ArithmeticFunction.omega
 open BoundingSieve SelbergSieve
 
-noncomputable section
+@[expose] public noncomputable section
 namespace Sieve
 
 lemma prodDistinctPrimes_squarefree (s : Finset ℕ) (h : ∀ p ∈ s, p.Prime) :
@@ -242,7 +244,7 @@ theorem prod_factors_sum_pow_compMult (M : ℕ) (hM : M ≠ 0) (f : ArithmeticFu
     intro a ha
     rw [Finset.mem_filter, Nat.mem_divisors, ←Nat.factorization_le_iff_dvd hd.ne_zero
       (hi_ne_zero a ha),← Nat.factorization_le_iff_dvd (hi_ne_zero a ha) (pow_ne_zero _ hd.ne_zero)]
-    constructor; constructor
+    refine ⟨⟨?_, ?_⟩, ?_⟩
     · rw [Finsupp.le_iff]; intro p _
       rw [hfact_i a ha]
       by_cases hp : p ∈ d.primeFactors
@@ -397,7 +399,7 @@ theorem selbergBoundingSum_ge_sum_div (s : SelbergSieve) (hP : ∀ p:ℕ, p.Prim
     · have hm_ne_zero : m ≠ 0 := by
         exact ne_of_gt <| Nat.succ_le_iff.mp hm.1
       use ∏ p ∈ m.primeFactors, p
-      constructor; constructor; constructor
+      refine ⟨⟨⟨?_, ?_⟩, ?_⟩, ?_⟩
       · apply prod_primes_dvd_of_dvd <;> intro p hp
         · apply hP p <| Nat.prime_of_mem_primeFactors hp
           trans (m:ℝ)
@@ -413,7 +415,7 @@ theorem selbergBoundingSum_ge_sum_div (s : SelbergSieve) (hP : ∀ p:ℕ, p.Prim
             exact Nat.prod_primeFactors_dvd m
           exact hm.2
         apply le_of_lt; norm_cast
-      constructor; constructor
+      refine ⟨⟨?_, ?_⟩, ?_⟩
       · rw [←Nat.factorization_le_iff_dvd _ hprod_ne_zero, Nat.factorization_pow]
         · intro p
           have hy_mul_prod_nonneg : 0 ≤ ⌊s.level⌋₊ * (Nat.factorization (∏ p ∈ m.primeFactors, p)) p := by
