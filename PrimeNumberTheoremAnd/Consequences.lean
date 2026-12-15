@@ -1230,80 +1230,30 @@ lemma bound_f_second_term (f : ℝ → ℝ) (hf : Tendsto f atTop (nhds 0)) (δ 
   exact bound_one_plus_f b δ (ha b (by linarith))
 
 
-lemma bound_f_first_term {ε : ℝ} (hε : 0 < ε) (f : ℝ → ℝ)
+lemma bound_f_first_term {ε : ℝ} (hε : -1 < ε) (f : ℝ → ℝ)
     (hf : Tendsto f atTop (nhds 0)) (δ : ℝ) (hδ : δ > 0) :
-    ∀ᶠ x: ℝ in atTop, (1 + f ((1 + ε) * x)) > (1 - δ)  := by
-  have bound_one_plus_f: ∀ y: ℝ, ∀ z: ℝ, |f y| < z → 1 + (f y) > 1 - z := by
-    intro y z hf
-    by_cases f_pos: 0 < f y
-    · rw [abs_of_pos f_pos] at hf
-      linarith
-    · rw [not_lt] at f_pos
-      rw [abs_of_nonpos f_pos] at hf
-      linarith
+    ∀ᶠ x : ℝ in atTop, (1 + f ((1 + ε) * x)) > (1 - δ) := by
+  have ha : 0 < 1 + ε := by linarith
+  have hcomp : Tendsto (fun x : ℝ => (1 + ε) * x) atTop atTop :=
+    Filter.Tendsto.const_mul_atTop ha tendsto_id
+  have h1 : ∀ᶠ y : ℝ in atTop, -δ < f y :=
+    hf.eventually (Ioi_mem_nhds (by linarith))
+  exact (hcomp.eventually h1).mono fun x hx => by linarith
 
-  have f_small := NormedAddGroup.tendsto_nhds_zero.mp hf δ hδ
-  simp only [norm_eq_abs, eventually_atTop] at f_small
-  obtain ⟨p, hp⟩ := f_small
-
-  let a := ((max 1 p) : ℝ)
-  have ha: ∀ b: ℝ, a ≤ b → |f b| < δ := by
-    intro b hb
-    have b_ge_p: p ≤ b := by
-      have a_ge_p: p ≤ a := by simp [a]
-      linarith
-    exact hp b b_ge_p
-
-
-  rw [Filter.eventually_atTop]
-
-  use a
-  intro b hb
-
-  have a_pos: 0 < a := by
-    simp [a]
-
-  have pos_mul: ∀ x y z : ℝ, 0 < x → 0 < y → 1 < z → x ≤ y → x < y * z := by
-    intro x y z _ hy hz hlt
-    have y_lt: y < y * z := by
-      exact (lt_mul_iff_one_lt_right hy).mpr hz
-    linarith
-
-  have mul_increase: a ≤ (1 + ε) * b := by
-    simp only [ a] at hb
-    have a_le := pos_mul a b (1 + ε) a_pos (by linarith) (by linarith) (by linarith)
-    linarith
-
-  exact bound_one_plus_f ((1 + ε) * b) δ (ha ((1 + ε) * b) mul_increase)
-
-lemma smaller_terms {ε : ℝ} (hε : 0 < ε) (f : ℝ → ℝ) (hf : Tendsto f atTop (nhds 0)) (δ : ℝ)
+lemma smaller_terms {ε : ℝ} (hε : -1 < ε) (f : ℝ → ℝ) (hf : Tendsto f atTop (nhds 0)) (δ : ℝ)
     (hδ : δ > 0) :
     ∀ᶠ x : ℝ in atTop, (1 - δ) * ((1 + ε) * x / (Real.log ((1 + ε) * x))) <
       (1 + f ((1 + ε) * x)) * ((1 + ε) * x / (Real.log ((1 + ε) * x))) := by
-  have first_term := bound_f_first_term hε f hf δ hδ
-  simp only [gt_iff_lt, eventually_atTop] at first_term
-  obtain ⟨p, hp⟩ := first_term
-  simp only [eventually_atTop]
-  let a := max p 1
-  have ha: ∀ (b : ℝ), a ≤ b → 1 - δ < 1 + f ((1 + ε) * b) := by
-    intro b hb
-    have a_ge_p: p ≤ a := by
-      simp [a]
-    specialize hp b (by linarith)
-    exact hp
-  use a
-  intro b hb
-  rw [mul_lt_mul_iff_left₀]
-  · exact ha b hb
-  · simp only [sup_le_iff, a] at hb
-    have b_ge_one: 1 ≤ b := hb.2
-    have log_pos: Real.log ((1 + ε) *b) > 0 := by
-      have one_pplus_pos: 1 < (1 + ε) := by linarith
-      refine (Real.log_pos_iff ?_).mpr ?_
-      · positivity
-      · exact one_lt_mul_of_lt_of_le one_pplus_pos b_ge_one
-
-    positivity
+  have ha : 0 < 1 + ε := by linarith
+  have hcomp : Tendsto (fun x : ℝ => (1 + ε) * x) atTop atTop :=
+    Filter.Tendsto.const_mul_atTop ha tendsto_id
+  have hf_ev := bound_f_first_term hε f hf δ hδ
+  have hx_ev : ∀ᶠ x : ℝ in atTop, 1 < (1 + ε) * x :=
+    hcomp.eventually (Filter.Ioi_mem_atTop 1)
+  filter_upwards [hf_ev, hx_ev] with x hfδ hx1
+  have hxpos : 0 < (1 + ε) * x := by linarith
+  have hlogpos : 0 < Real.log ((1 + ε) * x) := Real.log_pos hx1
+  exact mul_lt_mul_of_pos_right hfδ (div_pos hxpos hlogpos)
 
 lemma second_smaller_terms (f : ℝ → ℝ) (hf : Tendsto f atTop (nhds 0)) (δ : ℝ) (hδ : δ > 0) :
     ∀ᶠ x : ℝ in atTop,
@@ -1369,7 +1319,7 @@ lemma tendsto_by_squeeze (ε : ℝ) (hε : ε > 0) :
 
   let d: ℝ := ε/(2*(2 + ε))
   have hd: 0 < d := by positivity
-  have first_helper := smaller_terms hε c hc (d) hd
+  have first_helper := smaller_terms (by linarith : -1 < ε) c hc d hd
   have second_helper := second_smaller_terms c hc d hd
 
   apply Filter.tendsto_atTop_mono' (f₁ := fun x => (

@@ -10,6 +10,7 @@ public import PrimeNumberTheoremAnd.ZetaConj
 public import PrimeNumberTheoremAnd.ZetaBounds
 public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.HadamardFactorization.Summability
 public import Mathlib.Analysis.Real.Pi.Bounds
+import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 
 /-!
 # A crude polynomial bound for the zeta zero-counting function
@@ -286,80 +287,23 @@ private lemma norm_Gamma_le_Gamma_re {z : ℂ} (hz : 0 < z.re) :
     Complex.norm_cpow_eq_rpow_re_of_pos hx]
   simp [Complex.sub_re, Complex.one_re]
 
-/-- `Γ ≤ 2` on `[1, 2]`: the integrand is dominated by `e⁻ᵗ(t⁰ + t¹)`, whose integral
-is `Γ(1) + Γ(2) = 2`. -/
-private lemma Gamma_le_two_of_mem_Icc {x : ℝ} (h1 : 1 ≤ x) (h2 : x ≤ 2) :
-    Real.Gamma x ≤ 2 := by
-  have hx0 : 0 < x := by linarith
-  have hΓ2 : Real.Gamma 2 = 1 := by
-    norm_num
-  rw [Real.Gamma_eq_integral hx0]
-  have key : (∫ t in Set.Ioi (0 : ℝ), Real.exp (-t) * t ^ (x - 1)) ≤
-      ∫ t in Set.Ioi (0 : ℝ),
-        (Real.exp (-t) * t ^ ((1 : ℝ) - 1) + Real.exp (-t) * t ^ ((2 : ℝ) - 1)) := by
-    refine MeasureTheory.setIntegral_mono_on (Real.GammaIntegral_convergent hx0)
-      ((Real.GammaIntegral_convergent one_pos).add (Real.GammaIntegral_convergent two_pos))
-      measurableSet_Ioi fun t ht ↦ ?_
-    rw [Set.mem_Ioi] at ht
-    have he : (0 : ℝ) ≤ Real.exp (-t) := (Real.exp_pos _).le
-    rcases le_total t 1 with htle | htge
-    · have hpow : t ^ (x - 1) ≤ t ^ ((1 : ℝ) - 1) :=
-        Real.rpow_le_rpow_of_exponent_ge ht htle (by linarith)
-      nlinarith [mul_le_mul_of_nonneg_left hpow he,
-        mul_nonneg he (Real.rpow_nonneg ht.le ((2 : ℝ) - 1))]
-    · have hpow : t ^ (x - 1) ≤ t ^ ((2 : ℝ) - 1) :=
-        Real.rpow_le_rpow_of_exponent_le htge (by linarith)
-      nlinarith [mul_le_mul_of_nonneg_left hpow he,
-        mul_nonneg he (Real.rpow_nonneg ht.le ((1 : ℝ) - 1))]
-  calc (∫ t in Set.Ioi (0 : ℝ), Real.exp (-t) * t ^ (x - 1))
-      ≤ ∫ t in Set.Ioi (0 : ℝ),
-          (Real.exp (-t) * t ^ ((1 : ℝ) - 1) + Real.exp (-t) * t ^ ((2 : ℝ) - 1)) := key
-    _ = Real.Gamma 1 + Real.Gamma 2 := by
-        rw [MeasureTheory.integral_add (Real.GammaIntegral_convergent one_pos)
-          (Real.GammaIntegral_convergent two_pos), Real.Gamma_eq_integral one_pos,
-          Real.Gamma_eq_integral two_pos]
-    _ = 2 := by rw [Real.Gamma_one, hΓ2]; norm_num
-
-/-- Crude factorial bound: `Γ(x) ≤ 2 · (n+1)!` for `1 ≤ x ≤ n + 2`, by induction
-through the recursion `Γ(x) = (x-1)Γ(x-1)`. -/
-private lemma Gamma_le_two_mul_factorial :
-    ∀ (n : ℕ) {x : ℝ}, 1 ≤ x → x ≤ n + 2 →
-      Real.Gamma x ≤ 2 * ((n + 1).factorial : ℝ) := by
-  intro n
-  induction n with
-  | zero =>
-    intro x h1 h2
-    push_cast at h2
-    simpa using Gamma_le_two_of_mem_Icc h1 (by linarith)
-  | succ m ih =>
-    intro x h1 h2
-    rcases le_total x ((m : ℝ) + 2) with hle | hge
-    · refine (ih h1 hle).trans ?_
-      have hf : ((m + 1).factorial : ℝ) ≤ (((m + 1) + 1).factorial : ℝ) := by
-        exact_mod_cast Nat.factorial_le (by omega)
-      linarith
-    · have hm0 : (0 : ℝ) ≤ (m : ℝ) := Nat.cast_nonneg m
-      have hx1ne : x - 1 ≠ 0 := by nlinarith
-      have hrec : Real.Gamma x = (x - 1) * Real.Gamma (x - 1) := by
-        have h := Real.Gamma_add_one hx1ne
-        simpa using h
-      have hih : Real.Gamma (x - 1) ≤ 2 * ((m + 1).factorial : ℝ) := by
-        refine ih (by nlinarith) ?_
-        push_cast at h2
-        linarith
-      have hxb : x - 1 ≤ (m : ℝ) + 2 := by
-        push_cast at h2
-        linarith
-      have hΓnn : 0 ≤ Real.Gamma (x - 1) :=
-        (Real.Gamma_pos_of_pos (by nlinarith)).le
-      rw [hrec]
-      calc (x - 1) * Real.Gamma (x - 1)
-          ≤ ((m : ℝ) + 2) * (2 * ((m + 1).factorial : ℝ)) :=
-            mul_le_mul hxb hih hΓnn (by positivity)
-        _ = 2 * ((((m + 1) + 1)).factorial : ℝ) := by
-            rw [Nat.factorial_succ (m + 1)]
-            push_cast
-            ring
+/-- Sharp factorial bound: `Γ(x) ≤ (n+1)!` for `1 ≤ x ≤ n + 2`, by convexity of `Γ`
+on `(0, ∞)` and `Γ(1) = 1 ≤ (n+1)! = Γ(n+2)`. -/
+private lemma Gamma_le_factorial (n : ℕ) {x : ℝ} (h1 : 1 ≤ x) (h2 : x ≤ n + 2) :
+    Real.Gamma x ≤ ((n + 1).factorial : ℝ) := by
+  have hconv := Real.convexOn_Gamma.le_max_of_mem_Icc
+    (Set.mem_Ioi.mpr one_pos)
+    (Set.mem_Ioi.mpr (by positivity : (0 : ℝ) < (n : ℝ) + 2))
+    ⟨h1, h2⟩
+  have hgamma : Real.Gamma ((n : ℝ) + 2) = ((n + 1).factorial : ℝ) := by
+    rw [show (n : ℝ) + 2 = ((n + 1 : ℕ) : ℝ) + 1 by push_cast; ring]
+    exact Real.Gamma_nat_eq_factorial (n + 1)
+  have hfac : (1 : ℝ) ≤ ((n + 1).factorial : ℝ) := by
+    exact_mod_cast Nat.succ_le_of_lt (Nat.factorial_pos (n + 1))
+  calc Real.Gamma x
+      ≤ max (Real.Gamma 1) (Real.Gamma ((n : ℝ) + 2)) := hconv
+    _ = max (1 : ℝ) ((n + 1).factorial : ℝ) := by rw [Real.Gamma_one, hgamma]
+    _ = ((n + 1).factorial : ℝ) := max_eq_right hfac
 
 /-- The cosine is dominated by the exponential of the norm, via the exponential
 formula and `‖exp u‖ = exp (Re u)`. -/
@@ -448,8 +392,8 @@ private lemma surrogate_growth_left :
     have hΓn : ‖Complex.Gamma w‖ ≤ Real.Gamma w.re :=
       norm_Gamma_le_Gamma_re (by linarith)
     set n : ℕ := ⌈w.re⌉₊ with hn
-    have hΓfac : Real.Gamma w.re ≤ 2 * ((n + 1).factorial : ℝ) := by
-      refine Gamma_le_two_mul_factorial n (by linarith) ?_
+    have hΓfac : Real.Gamma w.re ≤ ((n + 1).factorial : ℝ) := by
+      refine Gamma_le_factorial n (by linarith) ?_
       have hceil := Nat.le_ceil w.re
       rw [← hn] at hceil
       linarith
@@ -461,9 +405,10 @@ private lemma surrogate_growth_left :
         abs_of_pos Real.pi_pos]
       norm_num
     have hζw : ‖riemannZeta w‖ ≤ M := hM w hwre
-    have hΓ2 : ‖Complex.Gamma w‖ ≤ 2 * ((n + 1).factorial : ℝ) := hΓn.trans hΓfac
     have hfacnn : (1 : ℝ) ≤ ((n + 1).factorial : ℝ) := by
       exact_mod_cast Nat.one_le_iff_ne_zero.mpr (Nat.factorial_ne_zero _)
+    have hΓ2 : ‖Complex.Gamma w‖ ≤ 2 * ((n + 1).factorial : ℝ) := by
+      linarith [hΓn.trans hΓfac]
     have hgz : ‖zetaSurrogate z‖ ≤
         (1 + ‖z‖) * ((4 * M * ((n + 1).factorial : ℝ)) *
           Real.exp (Real.pi * ‖w‖ / 2)) := by
@@ -733,7 +678,7 @@ private lemma surrogate_growth_band :
           have hne : w.re ≠ 0 := by linarith
           have hrec := Real.Gamma_add_one hne
           have h4 : Real.Gamma (w.re + 1) ≤ 4 := by
-            have h := Gamma_le_two_mul_factorial 1 (x := w.re + 1)
+            have h := Gamma_le_factorial 1 (x := w.re + 1)
               (by linarith) (by push_cast; linarith)
             norm_num [Nat.factorial] at h
             linarith
