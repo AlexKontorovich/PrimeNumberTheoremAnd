@@ -368,7 +368,7 @@ lemma tendsto_rpow_atTop_nhds_zero_of_norm_gt_one {x : ℝ} (x_gt_one : 1 < x) (
 
 
 
-lemma Complex.cpow_eq_exp_log_ofReal (x : ℝ) (hx : 0 < x) (y : ℂ) :
+lemma Complex.cpow_eq_exp_log_ofReal {x : ℝ} (hx : 0 < x) (y : ℂ) :
     (x : ℂ) ^ y = Complex.exp (Real.log x * y) := by
   simp [← Complex.cpow_eq_pow, Complex.cpow, hx.ne.symm, ← Complex.ofReal_log hx.le]
 
