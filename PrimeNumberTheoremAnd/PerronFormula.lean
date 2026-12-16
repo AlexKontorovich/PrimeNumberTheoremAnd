@@ -368,14 +368,22 @@ lemma tendsto_rpow_atTop_nhds_zero_of_norm_gt_one {x : ℝ} (x_gt_one : 1 < x) (
 
 
 
--- -- TODO: move near `Complex.cpow_neg`?
--- lemma Complex.cpow_inv_ofReal_pos {a : ℝ} (ha : 0 ≤ a) (r : ℂ) :
---     ((a : ℂ) ^ r)⁻¹ = (a : ℂ)⁻¹ ^ r := by
---   sorry
-
 lemma Complex.cpow_eq_exp_log_ofReal (x : ℝ) (hx : 0 < x) (y : ℂ) :
     (x : ℂ) ^ y = Complex.exp (Real.log x * y) := by
   simp [← Complex.cpow_eq_pow, Complex.cpow, hx.ne.symm, ← Complex.ofReal_log hx.le]
+
+-- TODO: move near `Complex.cpow_neg`?
+lemma Complex.cpow_inv_ofReal_pos {a : ℝ} (ha : 0 ≤ a) (r : ℂ) :
+    ((a : ℂ) ^ r)⁻¹ = (a : ℂ) ^ (-r) := by
+  by_cases ha0 : a = 0
+  · subst ha0
+    by_cases hr : r = 0
+    · simp [hr]
+    · simp [Complex.zero_cpow hr, Complex.zero_cpow (neg_ne_zero.mpr hr)]
+  · have ha_pos : 0 < a := lt_of_le_of_ne ha (Ne.symm ha0)
+    rw [Complex.cpow_eq_exp_log_ofReal ha_pos, Complex.cpow_eq_exp_log_ofReal ha_pos,
+      ← Complex.exp_neg, mul_neg]
+
 
 -- TODO: move near `Complex.mul_cpow_ofReal_nonneg`
 lemma Complex.cpow_neg_eq_inv_pow_ofReal_pos {a : ℝ} (ha : 0 < a) (r : ℂ) :
