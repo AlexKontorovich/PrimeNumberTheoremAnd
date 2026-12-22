@@ -1214,15 +1214,18 @@ The length of any interval in the swapped partition is at most twice the mesh of
 lemma swap_diff_le {a b : ℝ} (P : TaggedPartition a b) (j : Fin (P.n + 1)) :
   (swapTaggedPartition P).x j.succ - (swapTaggedPartition P).x j.castSucc ≤ 2 * P.mesh := by
     cases j using Fin.inductionOn;
-    · unfold swapTaggedPartition;
-      unfold swap_x;
-      rcases P with ⟨ ⟨ n, x, hx ⟩, xi, hxi ⟩;
-      rcases n with ( _ | n ) <;> norm_num [ Fin.cons ] at *;
-      · simp_all +decide [ Fin.snoc ];
-        unfold IPart.IPartition.mesh; simp_all;
-        change x 0 ≤ 2 * (0 : ℝ) + x 0
+    · rcases P with ⟨ ⟨ n, x, hx, hl, hr ⟩, xi, hxi ⟩;
+      rcases n with ( _ | n );
+      · have hab : a = b := hl.symm.trans hr
+        have hmesh : IPart.IPartition.mesh ⟨ 0, x, hx, hl, hr ⟩ = 0 := by
+          simp [ IPart.IPartition.mesh ]; rfl
+        change b - a ≤ 2 * IPart.IPartition.mesh ⟨ 0, x, hx, hl, hr ⟩
+        rw [ hmesh, hab ]
         simp
-      · have := hxi 0; norm_num at *; linarith! [ hx ( show 0 ≤ 1 from Nat.zero_le _ ), IPart.mesh_ge_diff ⟨ n + 1, x, hx, by tauto, by tauto ⟩ 0 ] ;
+      · unfold swapTaggedPartition;
+        unfold swap_x;
+        norm_num [ Fin.cons ] at *;
+        have := hxi 0; norm_num at *; linarith! [ hx ( show 0 ≤ 1 from Nat.zero_le _ ), IPart.mesh_ge_diff ⟨ n + 1, x, hx, by tauto, by tauto ⟩ 0 ] ;
     · unfold swapTaggedPartition;
       unfold swap_x;
       simp +decide [ Fin.cons, Fin.snoc ];
