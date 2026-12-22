@@ -59,19 +59,33 @@ To cite Aristotle, tag @Aristotle-Harmonic on GitHub PRs/issues, and add as co-a
 Co-authored-by: Aristotle (Harmonic) <aristotle-harmonic@harmonic.fun>
 -/
 
-import Mathlib
+import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Algebra.Order.Floor.Semiring
+import Mathlib.Analysis.Calculus.MeanValue
+import Mathlib.Data.Finset.Max
+import Mathlib.Data.Finset.Sort
+import Mathlib.Topology.MetricSpace.Cauchy
+import Mathlib.Topology.UniformSpace.HeineCantor
+import Mathlib.Tactic.Cases
+import Mathlib.Tactic.Convert
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.FunProp
+import Mathlib.Tactic.GCongr
+import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NormNum
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import Mathlib.Tactic.SplitIfs
+import Mathlib.Tactic.Tauto
+import TauCeti.Analysis.Calculus.MetricVariation
 
 
-import Mathlib.Tactic.GeneralizeProofs
+import Batteries.Tactic.GeneralizeProofs
 
 
-set_option linter.mathlibStandardSet false
 
-set_option linter.unusedSimpArgs false
 
-set_option linter.unusedVariables false
 
-set_option linter.unnecessarySimpa false
 
 open scoped BigOperators
 
@@ -83,11 +97,11 @@ open scoped Classical
 
 open scoped Pointwise
 
-set_option relaxedAutoImplicit false
 
-set_option autoImplicit false
 
 namespace RS
+
+open Set
 
 noncomputable section
 
@@ -153,7 +167,9 @@ def uniformPartition {a b : ℝ} (n : ℕ) (hab : a < b) : IPartition a b :=
   { n := N
     x := fun i => a + i * h
     monotone := by
-      exact fun i j hij => add_le_add_left ( mul_le_mul_of_nonneg_right ( Nat.cast_le.mpr hij ) ( div_nonneg ( sub_nonneg.mpr hab.le ) ( Nat.cast_nonneg _ ) ) ) _
+      intro i j hij
+      exact add_le_add_right (mul_le_mul_of_nonneg_right (Nat.cast_le.mpr hij)
+        (div_nonneg (sub_nonneg.mpr hab.le) (Nat.cast_nonneg N))) a
     left := by
       -- Since $0 * h = 0$, we have $a + 0 * h = a$.
       simp [zero_mul]
@@ -161,7 +177,6 @@ def uniformPartition {a b : ℝ} (n : ℕ) (hab : a < b) : IPartition a b :=
       -- Substitute h = (b - a) / (n + 1) into the expression and simplify.
       simp [h, Fin.last];
       rw [ mul_div_cancel₀ ] <;> norm_cast ; norm_num;
-      exact Nat.succ_ne_zero _
   }
 
 /-
@@ -199,8 +214,8 @@ def fromPoints {a b : ℝ} (s : Finset ℝ)
   have hn : n.succ = l.length := Nat.succ_pred_eq_of_pos hlpos
 
 
-  have hsorted : List.Sorted (· ≤ ·) l := by
-    simpa [l] using (Finset.sort_sorted (s := s) (r := (· ≤ ·)))
+  have hsorted : List.Pairwise (· ≤ ·) l := by
+    simpa [l] using (Finset.pairwise_sort (s := s) (r := (· ≤ ·)))
 
   refine
     { n := n
@@ -233,9 +248,9 @@ def fromPoints {a b : ℝ} (s : Finset ℝ)
             exact (h_sub this).2
           · exact Finset.le_max' (s := s) (H2 := hb) b
         have hlen_pred : l.length - 1 = n := by
-          simpa using congrArg Nat.pred hn
+          simpa using (congrArg Nat.pred hn).symm
         have hcard_len : s.card = l.length := by simp [l]
-        have hcard_pred : s.card - 1 = n := by simpa [hcard_len] using congrArg Nat.pred hn
+        have hcard_pred : s.card - 1 = n := by simpa [hcard_len] using (congrArg Nat.pred hn).symm
         simpa [l, hmax_eq_b, hcard_pred] using (Finset.max'_eq_sorted_last (s := s) (h := hs_nonempty)).symm
     }
 
@@ -266,7 +281,7 @@ lemma points_fromPoints {a b : ℝ} (s : Finset ℝ)
         -- this is exactly the bound proof used in fromPoints
         simpa [n, Nat.sub_add_cancel (Nat.succ_le_iff.mp hlpos)] using i.2⟩) := by
       -- this is what `points` is, after unfolding `fromPoints`
-      simpa [IPartition.points, fromPoints, l, n] using hy
+      exact hy
 
     rcases Finset.mem_image.mp hy' with ⟨i, hiuniv, rfl⟩
     -- Now show this list element is in s, since l = s.sort ...
@@ -304,7 +319,7 @@ lemma points_fromPoints {a b : ℝ} (s : Finset ℝ)
       simpa [hjlen]
 
     -- now translate back to the original goal
-    simpa [IPartition.points, fromPoints, l, n] using this
+    exact this
 
 /-
 The union of two partitions P and Q is the partition constructed from the union of their point sets.
@@ -355,8 +370,8 @@ lemma fromPoints_strictMono {a b : ℝ} {s : Finset ℝ} {ha : a ∈ s} {hb : b 
   have hn : n + 1 = l.length := Nat.succ_pred_eq_of_pos (by simpa [l, Finset.length_sort] using (Finset.card_pos.mpr ⟨a, ha⟩))
   -- The type of i, j is Fin (n + 1), so their values are < l.length
   -- The x function is l.get ⟨i.1, _⟩
-  have h_sorted : List.Sorted (· < ·) l := by
-    convert Finset.sort_sorted_lt s using 1
+  have h_sorted : List.Pairwise (· < ·) l := by
+    exact (Finset.sortedLT_sort s).pairwise
   -- Now, i < j in Fin (n + 1) means i.1 < j.1 < l.length
   -- So, l.get i.1 < l.get j.1 by strict sortedness
   -- Unfold the definition of IPart.fromPoints.x to see the indices
@@ -368,7 +383,7 @@ The points of the union of two partitions are strictly increasing.
 -/
 lemma union_strictMono {a b : ℝ} (P Q : IPartition a b) :
     StrictMono (union P Q).x := by
-      convert fromPoints_strictMono
+      exact fromPoints_strictMono
 
 /-
 If R is a strictly monotone partition refining P via index map k, then k maps 0 to 0.
@@ -418,7 +433,7 @@ lemma sum_telescope_block {a b : ℝ} (g : ℝ → ℝ) (R : IPartition a b) (u 
     ∑ j ∈ Finset.Ico u.val v.val, term g R j = g (R.x v) - g (R.x u) := by
       unfold term;
       induction' v using Fin.inductionOn with v ih ; aesop;
-      cases huv.eq_or_lt <;> simp_all +decide [ Fin.lt_iff_val_lt_val, Nat.lt_succ_iff ];
+      cases huv.eq_or_lt <;> simp_all +decide [ Fin.lt_def, Nat.lt_succ_iff ];
       rw [ Finset.sum_Ico_succ_top ( by linarith ), ih ( Nat.le_trans ( Nat.le_refl _ ) ‹_› ) ];
       simp +decide [ Fin.add_def, Nat.mod_eq_of_lt ] ; ring!
 
@@ -484,15 +499,6 @@ lemma exists_index_between {n m : ℕ} (k : Fin (n + 1) → Fin (m + 1))
     exact absurd ( h_le ( Fin.last n ) ) ( by simpa [ hkn ] using Fin.castSucc_lt_last j )
 
 /-
-For any `j` in the codomain of a monotone map `k` (preserving endpoints), there exists `i` such that `k i <= j < k (i+1)`.
--/
-lemma exists_index_between_v2 {n m : ℕ} (k : Fin (n + 1) → Fin (m + 1))
-  (hk : Monotone k) (hk0 : k 0 = 0) (hkn : k (Fin.last n) = Fin.last m)
-  (j : Fin m) :
-  ∃ i : Fin n, k i.castSucc ≤ j.castSucc ∧ j.castSucc < k i.succ := by
-    exact exists_index_between k hk hk0 hkn j
-
-/-
 For any `y` in `[a, b]`, there exists a subinterval of `P` containing `y`, provided `P.n > 0`.
 -/
 lemma mem_subinterval {a b : ℝ} (P : IPartition a b)
@@ -508,7 +514,7 @@ lemma mem_subinterval {a b : ℝ} (P : IPartition a b)
         exact ⟨ Finset.min' ( Finset.univ.filter fun i => y ≤ P.x i ) ⟨ h_exists_i.choose, Finset.mem_filter.mpr ⟨ Finset.mem_univ _, h_exists_i.choose_spec ⟩ ⟩, Finset.mem_filter.mp ( Finset.min'_mem ( Finset.univ.filter fun i => y ≤ P.x i ) ⟨ h_exists_i.choose, Finset.mem_filter.mpr ⟨ Finset.mem_univ _, h_exists_i.choose_spec ⟩ ⟩ ) |>.2, fun j hj => Finset.min'_le _ _ <| by aesop ⟩;
       induction' i using Fin.inductionOn with i IH;
       · exact ⟨ ⟨ 0, hn ⟩, by simpa [ P.left ] using hy.1, by simpa [ P.left ] using P.monotone ( Nat.zero_le _ ) |> le_trans hi.1 ⟩;
-      · exact ⟨ i, ⟨ by exact le_of_not_gt fun h => not_lt_of_ge ( hi.2 _ h.le ) ( Fin.castSucc_lt_succ i ), hi.1 ⟩ ⟩;
+      · exact ⟨ i, ⟨ by exact le_of_not_gt fun h => not_lt_of_ge ( hi.2 _ h.le ) ( Fin.castSucc_lt_succ (i := i) ), hi.1 ⟩ ⟩;
     exact h_contra <| h_cover y hy
 
 /-
@@ -585,9 +591,10 @@ If partition R refines partition P, then the mesh of R is less than or equal to 
 lemma mesh_le_of_refinement {a b : ℝ} {P R : IPartition a b}
   (h : IsRefinement R P) :
   R.mesh ≤ P.mesh := by
-    convert Basic.max_getD_le _ _;
-    · exact mesh_nonneg P;
-    · exact fun x hx => by rcases Finset.mem_image.mp hx with ⟨ i, _, rfl ⟩ ; exact step_le_mesh h i;
+    apply Basic.max_getD_le (mesh_nonneg P)
+    intro x hx
+    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+    exact step_le_mesh h i
 
 lemma exists_refinement_mesh_le {a b : ℝ} (hab : a < b) (P : RS.IPart.IPartition a b)
     {δ : ℝ} (hδ : 0 < δ) :
@@ -667,18 +674,14 @@ lemma sumAbsDiff_mono_of_refinement
       refine' Finset.sum_le_sum_of_subset_of_nonneg _ fun _ _ _ => abs_nonneg _;
       refine' Finset.Ico_subset_Ico _ _ <;> norm_num;
       exact Nat.le_of_lt_succ ( Fin.is_lt _ );
-    convert h_sum_le_double_sum.trans ( h_double_sum_to_single_sum.le.trans h_single_sum_le_range ) using 1;
-    simp +decide [ sumAbsDiff, Finset.sum_range, Fin.cast_val_eq_self ];
-    refine' Finset.sum_congr rfl fun i hi => _ ; unfold IPart.term ; aesop
-
-/-
-`sumAbsDiff` is monotonic with respect to partition refinement.
--/
-lemma sumAbsDiff_le_sumAbsDiff_of_refinement
-  {a b : ℝ} {g : ℝ → ℝ} {P R : IPart.IPartition a b}
-  (hPR : IPart.IsRefinement R P) :
-  sumAbsDiff g P ≤ sumAbsDiff g R := by
-    convert sumAbsDiff_mono_of_refinement hPR using 1
+    have hsum : (∑ j ∈ Finset.Ico 0 R.n, |IPart.term g R j|) = sumAbsDiff g R := by
+      simp only [Nat.Ico_zero_eq_range, Finset.sum_range, sumAbsDiff]
+      apply Finset.sum_congr rfl
+      intro i _
+      simp [IPart.term, i.isLt]
+      congr 3
+    exact h_sum_le_double_sum.trans (h_double_sum_to_single_sum.le.trans
+      (h_single_sum_le_range.trans_eq hsum))
 
 /-
 If `x` is a monotone sequence of points contained in partition `P`, then the sum of absolute differences of `g` along `x` is bounded by `sumAbsDiff g P`.
@@ -713,13 +716,14 @@ lemma sum_le_sumAbsDiff_of_points_subset {a b : ℝ} (g : ℝ → ℝ) (P : RS.I
       -- Apply the lemma `sum_partition_blocks` to combine the sums over the intervals `[k i, k (i+1))`.
       have h_sum_partition_blocks : ∑ i : Fin p, ∑ j ∈ Finset.Ico (k (i.castSucc)).val (k (i.succ)).val, |RS.IPart.term g P j| ≤ ∑ j ∈ Finset.Ico (k 0).val (k (Fin.last p)).val, |RS.IPart.term g P j| := by
         have h_sum_partition_blocks : ∑ i : Fin p, ∑ j ∈ Finset.Ico (k (i.castSucc)).val (k (i.succ)).val, |RS.IPart.term g P j| = ∑ j ∈ Finset.Ico (k 0).val (k (Fin.last p)).val, |RS.IPart.term g P j| := by
-          convert RS.IPart.sum_partition_blocks p ( fun i => ( k i : ℕ ) ) hk.1 _ using 1;
+          exact RS.IPart.sum_partition_blocks p (fun i => (k i : ℕ)) hk.1
+            (fun j => |RS.IPart.term g P j|);
         grind;
       refine le_trans ( Finset.sum_le_sum fun i _ => h_telescope i ) ( h_sum_partition_blocks.trans ?_ );
       refine' le_trans ( Finset.sum_le_sum_of_subset_of_nonneg ( Finset.subset_iff.mpr _ ) fun _ _ _ => abs_nonneg _ ) _;
       exact Finset.range P.n;
       · simp +zetaDelta at *;
-        intro i hi₁ hi₂; exact lt_of_lt_of_le hi₂ ( Nat.le_of_lt_succ <| by simp [ Fin.is_lt ] ) ;
+        intro i hi₁ hi₂; exact lt_of_lt_of_le hi₂ (Nat.le_of_lt_succ (k (Fin.last p)).isLt) ;
       · simp +decide [ Finset.sum_range, IPart.term ];
         rfl
 
@@ -839,8 +843,9 @@ lemma TaggedPartitionFilter_neBot {a b : ℝ} (hab : a < b) : Filter.NeBot (Tagg
   refine' ⟨ taggedUniformPartition n hab, hε _ ⟩;
   simp +zetaDelta at *;
   rw [ abs_of_nonneg ( IPart.mesh_nonneg _ ) ];
-  convert hn using 1;
-  convert IPart.mesh_uniformPartition n hab using 1
+  change (IPart.uniformPartition n hab).mesh < ε
+  rw [IPart.mesh_uniformPartition]
+  exact hn
 
 /-
 A tagged partition where the tags are the left endpoints of the intervals.
@@ -975,32 +980,19 @@ The sum of absolute differences of g over a partition is bounded by the total va
 -/
 lemma sum_abs_diff_le_variation {g : ℝ → ℝ} {a b : ℝ} (P : IPart.IPartition a b) (hg : BoundedVariationOn g (Set.Icc a b)) :
     ∑ i : Fin P.n, |g (P.x i.succ) - g (P.x i.castSucc)| ≤ (eVariationOn g (Set.Icc a b)).toReal := by
-      have h_sum_le_eVariationOn : ∑ i : Fin P.n, ENNReal.ofReal (abs ((g (P.x i.succ)) - (g (P.x i.castSucc)))) ≤ eVariationOn g (Set.Icc a b) := by
-        refine' le_trans _ ( eVariationOn.mono g _ );
-        swap;
-        exact Set.range P.x;
-        · refine' le_trans _ ( le_ciSup _ ⟨ P.n, _ ⟩ );
-          rotate_right;
-          use fun i => if hi : i ≤ P.n then P.x ⟨ i, by linarith ⟩ else P.x ⟨ P.n, by linarith ⟩;
-          refine' ⟨ _, _ ⟩;
-          intro i j hij;
-          all_goals norm_num [ edist_dist ];
-          · split_ifs <;> try linarith [ P.monotone ( show ⟨ i, by linarith ⟩ ≤ ⟨ j, by linarith ⟩ from Nat.le_trans hij ( Nat.le_refl _ ) ) ];
-            · exact P.monotone ( Nat.le_trans ( Nat.le_of_lt_succ ( by linarith ) ) ( Nat.le_refl _ ) );
-            · norm_num;
-          · aesop;
-          · rw [ Finset.sum_range ];
-            refine' Finset.sum_le_sum fun i _ => _;
-            split_ifs <;> norm_num [ Nat.succ_le_iff ];
-            · rfl;
-            · linarith [ Fin.is_lt i ];
-            · exact False.elim <| ‹¬ ( i : ℕ ) + 1 ≤ P.n› <| Nat.succ_le_of_lt <| Fin.is_lt i;
-            · linarith [ Fin.is_lt i ];
-        · rintro _ ⟨ i, rfl ⟩ ; exact ⟨ by linarith [ P.monotone ( show 0 ≤ i from Nat.zero_le _ ), P.left ], by linarith [ P.monotone ( show i ≤ Fin.last P.n from Fin.le_last _ ), P.right ] ⟩ ;
-      convert ENNReal.toReal_mono _ h_sum_le_eVariationOn using 1;
-      · rw [ ENNReal.toReal_sum ] ; aesop;
-        exact fun _ _ => ENNReal.ofReal_ne_top;
-      · exact hg
+  let u (n : ℕ) : ℝ := P.x ⟨min n P.n, Nat.lt_succ_of_le (min_le_right _ _)⟩
+  have hu : Monotone u := fun i j hij ↦ P.monotone (min_le_min_right _ hij)
+  have hmem (i : ℕ) : u i ∈ Icc a b := by
+    constructor
+    · simpa only [P.left] using P.monotone (show (0 : Fin (P.n + 1)) ≤ _ from Nat.zero_le _)
+    · simpa only [P.right] using P.monotone (Fin.le_last _)
+  have he := eVariationOn.sum_le (f := g) (n := P.n) hu hmem
+  have hreal := ENNReal.toReal_mono hg he
+  rw [ENNReal.toReal_sum (fun _ _ ↦ edist_ne_top _ _)] at hreal
+  simpa only [edist_dist, ENNReal.toReal_ofReal (dist_nonneg), Finset.sum_range,
+    u, min_eq_left (Nat.le_of_lt (Fin.is_lt _)), min_eq_left (Nat.succ_le_of_lt (Fin.is_lt _)),
+    Real.dist_eq, ENNReal.toReal_ofReal (abs_nonneg _)] using! hreal
+
 
 /-
 For a fixed interval of the coarser partition, the sum of the weighted differences is bounded by epsilon times the sum of the absolute differences of g.
@@ -1222,13 +1214,18 @@ The length of any interval in the swapped partition is at most twice the mesh of
 lemma swap_diff_le {a b : ℝ} (P : TaggedPartition a b) (j : Fin (P.n + 1)) :
   (swapTaggedPartition P).x j.succ - (swapTaggedPartition P).x j.castSucc ≤ 2 * P.mesh := by
     cases j using Fin.inductionOn;
-    · unfold swapTaggedPartition;
-      unfold swap_x;
-      rcases P with ⟨ ⟨ n, x, hx ⟩, xi, hxi ⟩;
-      rcases n with ( _ | n ) <;> norm_num [ Fin.cons ] at *;
-      · simp_all +decide [ Fin.snoc ];
-        unfold IPart.IPartition.mesh; aesop;
-      · have := hxi 0; norm_num at *; linarith! [ hx ( show 0 ≤ 1 from Nat.zero_le _ ), IPart.mesh_ge_diff ⟨ n + 1, x, hx, by tauto, by tauto ⟩ 0 ] ;
+    · rcases P with ⟨ ⟨ n, x, hx, hl, hr ⟩, xi, hxi ⟩;
+      rcases n with ( _ | n );
+      · have hab : a = b := hl.symm.trans hr
+        have hmesh : IPart.IPartition.mesh ⟨ 0, x, hx, hl, hr ⟩ = 0 := by
+          simp [ IPart.IPartition.mesh ]; rfl
+        change b - a ≤ 2 * IPart.IPartition.mesh ⟨ 0, x, hx, hl, hr ⟩
+        rw [ hmesh, hab ]
+        simp
+      · unfold swapTaggedPartition;
+        unfold swap_x;
+        norm_num [ Fin.cons ] at *;
+        have := hxi 0; norm_num at *; linarith! [ hx ( show 0 ≤ 1 from Nat.zero_le _ ), IPart.mesh_ge_diff ⟨ n + 1, x, hx, by tauto, by tauto ⟩ 0 ] ;
     · unfold swapTaggedPartition;
       unfold swap_x;
       simp +decide [ Fin.cons, Fin.snoc ];
@@ -1241,7 +1238,7 @@ lemma swap_diff_le {a b : ℝ} (P : TaggedPartition a b) (j : Fin (P.n + 1)) :
         have h_diff : P.x (i.succ.castLT hi).castSucc - P.x i.castSucc ≤ P.mesh := by
           have h_diff : ∀ j : Fin P.n, P.x (j.succ) - P.x j.castSucc ≤ P.mesh := by
             exact fun j ↦ IPart.mesh_ge_diff P.toIPartition j;
-          convert h_diff i using 1;
+          simpa only [show (i.succ.castLT hi).castSucc = i.succ by ext; rfl] using h_diff i;
         linarith [ P.h_xi i ];
       · rename_i i hi;
         -- Since $P.xi i \leq b$, we have $b - P.xi i \leq b - P.xi i$.
@@ -1263,10 +1260,10 @@ The mesh of the swapped partition is at most twice the mesh of the original part
 -/
 lemma mesh_swap_le {a b : ℝ} (P : TaggedPartition a b) :
   (swapTaggedPartition P).mesh ≤ 2 * P.mesh := by
-    convert Basic.max_getD_le _ _;
-    · exact mul_nonneg zero_le_two ( IPart.mesh_nonneg _ );
-    · simp +zetaDelta at *;
-      intro i; linarith! [ swap_diff_le P i ] ;
+    apply Basic.max_getD_le (mul_nonneg zero_le_two (IPart.mesh_nonneg P.toIPartition))
+    intro x hx
+    obtain ⟨i, _, rfl⟩ := Finset.mem_image.mp hx
+    exact swap_diff_le P i
 
 /-
 Given a partition P and a function g differentiable on [a,b] with derivative g', there exists a tagged partition T with the same points as P such that the increments of g satisfy the Mean Value Theorem equation on each subinterval.
@@ -1302,25 +1299,6 @@ lemma sumAbsDiff_eq_RSSum_abs_deriv
       = RSSum (fun x => |g' x|) (fun x => x) T := by
         obtain ⟨ T, rfl, hT ⟩ := Integ.mvt_tags_for_partition P hg;
         refine' ⟨ T, rfl, Finset.sum_congr rfl fun i _ => _ ⟩ ; rw [ hT i ] ; rw [ abs_mul, abs_of_nonneg ( sub_nonneg.2 <| T.monotone <| Nat.le_succ _ ) ]
-
-/-
-The identity function has bounded variation on `[a, b]`.
--/
-lemma boundedVariationOn_id {a b : ℝ} : BoundedVariationOn (fun x => x) (Set.Icc a b) := by
-  unfold BoundedVariationOn;
-  simp +decide [ eVariationOn ];
-  norm_num [ edist_dist ];
-  refine' ne_of_lt ( lt_of_le_of_lt ( iSup_le _ ) ENNReal.coe_lt_top );
-  swap;
-  exact ⟨ |b - a|, abs_nonneg _ ⟩;
-  norm_num [ dist_eq_norm ];
-  intro n f hf h; rw [ ← ENNReal.ofReal_sum_of_nonneg ] <;> norm_num;
-  -- The sum of the absolute differences of f over the range n is bounded by the total variation of f over [a, b], which is |b - a|.
-  have h_sum_abs_diff : ∑ i ∈ Finset.range n, |f (i + 1) - f i| ≤ |b - a| := by
-    rw [ Finset.sum_congr rfl fun i hi => abs_of_nonneg <| sub_nonneg.mpr <| hf <| Nat.le_succ _ ];
-    rw [ Finset.sum_range_sub ( fun i => f i ) ];
-    cases abs_cases ( b - a ) <;> linarith [ h 0, h n ];
-  exact ENNReal.ofReal_le_of_le_toReal ( by simpa using h_sum_abs_diff )
 
 /-
 The Riemann-Stieltjes integral of |g'| is less than or equal to the total variation of g.
@@ -1396,7 +1374,7 @@ lemma sumAbsDiff_le_integral_add_eps {a b : ℝ} (hab : a < b)
        exact IPart.exists_refinement_mesh_le hab P hη_pos;
      -- Use `sumAbsDiff_mono_of_refinement` to show `sumAbsDiff g P ≤ sumAbsDiff g Q`.
      have h_sum_abs_diff_mono : SumDiff.sumAbsDiff g P ≤ SumDiff.sumAbsDiff g Q := by
-       exact SumDiff.sumAbsDiff_le_sumAbsDiff_of_refinement hQ_ref;
+       exact SumDiff.sumAbsDiff_mono_of_refinement hQ_ref;
      -- Construct a tagged partition `T` from `Q` using `mvtTaggedPartition`.
      obtain ⟨T, hT⟩ : ∃ T : TaggedPartition a b, T.toIPartition = Q ∧ SumDiff.sumAbsDiff g Q = RSSum (fun x => |g' x|) (fun x => x) T := by
        have := sumAbsDiff_eq_RSSum_abs_deriv Q hg;
@@ -1407,6 +1385,81 @@ lemma sumAbsDiff_le_integral_add_eps {a b : ℝ} (hab : a < b)
      generalize_proofs at *; (
      linarith [ abs_lt.mp ( hη T ( by linarith ) ) ])
 
+/-- The local mesh integral agrees with the Bochner integral for continuous integrands.
+A fine MVT-tagged partition of a continuous primitive computes the integral exactly. -/
+private lemma rs_value_eq_intervalIntegral {a b I : ℝ} (hab : a < b) {f : ℝ → ℝ}
+    (hf : ContinuousOn f (Icc a b)) (hI : HasRSIntegral f id a b I) :
+    I = ∫ t in a..b, f t := by
+  let F := IccExtend hab.le (fun x : Icc a b ↦ f x)
+  have hF : Continuous F := continuous_IccExtend_iff.2 hf.domRestrict
+  have hFeq : EqOn F f (Icc a b) := fun x hx ↦ IccExtend_of_mem hab.le _ hx
+  let H (x : ℝ) : ℝ := ∫ t in a..x, F t
+  have hH (x : ℝ) : HasDerivAt H (F x) x :=
+    intervalIntegral.integral_hasDerivAt_right (hF.intervalIntegrable _ _)
+      hF.aestronglyMeasurable.stronglyMeasurableAtFilter hF.continuousAt
+  have htarget : H b - H a = ∫ t in a..b, f t := by
+    dsimp only [H]
+    rw [intervalIntegral.integral_same, sub_zero]
+    exact intervalIntegral.integral_congr fun t ht ↦ hFeq ((uIcc_of_le hab.le) ▸ ht)
+  have hsmall (ε : ℝ) (hε : 0 < ε) : |(∫ t in a..b, f t) - I| < ε := by
+    obtain ⟨δ, hδ, hbound⟩ := hI ε hε
+    obtain ⟨P, -, hmesh⟩ := RS.IPart.exists_refinement_mesh_le hab
+      (RS.IPart.uniformPartition 0 hab) hδ
+    obtain ⟨T, hT, hinc⟩ := mvt_tags_for_partition P (fun x hx ↦ (hH x).congr_deriv (hFeq hx))
+    have hsum : RSSum f id T = H b - H a := by
+      change (∑ i : Fin T.n, f (T.xi i) * (T.x i.succ - T.x i.castSucc)) = _
+      simp_rw [← hinc]
+      rw [Finset.sum_sub_distrib]
+      have hleft := Fin.sum_univ_succ (fun i : Fin (T.n + 1) ↦ H (T.x i))
+      have hright := Fin.sum_univ_castSucc (fun i : Fin (T.n + 1) ↦ H (T.x i))
+      rw [T.left] at hleft
+      rw [T.right] at hright
+      linarith only [hleft, hright]
+    rw [← htarget, ← hsum]
+    exact hbound T (hT ▸ hmesh)
+  apply le_antisymm
+  · apply le_of_forall_pos_le_add
+    intro ε hε
+    have hs := (abs_lt.mp (hsmall ε hε)).1
+    linarith
+  · apply le_of_forall_pos_le_add
+    intro ε hε
+    have hs := (abs_lt.mp (hsmall ε hε)).2
+    linarith
+
+/-- Transfer the native metric-variation formula to the local mesh integral.
+The separate helpers without derivative-continuity assumptions remain available below. -/
+private lemma variation_eq_of_hasRSIntegral_abs_deriv
+    {a b : ℝ} (hab : a < b) (g g' : ℝ → ℝ)
+    (hg : ∀ x ∈ Set.Icc a b, HasDerivAt g (g' x) x)
+    (hg' : ContinuousOn g' (Set.Icc a b)) (I : ℝ)
+    (hI : HasRSIntegral (fun x ↦ |g' x|) id a b I) :
+    BoundedVariationOn g (Set.Icc a b) ∧ (eVariationOn g (Set.Icc a b)).toReal = I := by
+  have hIvalue : I = ∫ t in a..b, |g' t| :=
+    rs_value_eq_intervalIntegral hab hg'.abs hI
+  have huniq : UniqueDiffOn ℝ (Set.Icc a b) := uniqueDiffOn_Icc hab
+  have hd : Set.EqOn (derivWithin g (Set.Icc a b)) g' (Set.Icc a b) :=
+    fun x hx ↦ (hg x hx).hasDerivWithinAt.derivWithin (huniq x hx)
+  have hc : ContDiffOn ℝ 1 g (Set.Icc a b) :=
+    (contDiffOn_one_iff_derivWithin huniq).2
+      ⟨fun x hx ↦ (hg x hx).differentiableAt.differentiableWithinAt, hg'.congr hd⟩
+  have hvar : eVariationOn g (Set.Icc a b) = ENNReal.ofReal I := by
+    rw [TauCeti.eVariationOn_eq_lintegral_enorm_derivWithin hc, hIvalue,
+      intervalIntegral.integral_of_le hab.le, ← MeasureTheory.integral_Icc_eq_integral_Ioc]
+    change (∫⁻ t in Set.Icc a b, ‖derivWithin g (Set.Icc a b) t‖ₑ) =
+      ENNReal.ofReal (∫ t in Set.Icc a b, ‖g' t‖)
+    rw [MeasureTheory.ofReal_integral_norm_eq_lintegral_eNorm
+      (hg'.integrableOn_Icc (μ := MeasureTheory.volume))]
+    apply MeasureTheory.setLIntegral_congr_fun measurableSet_Icc
+    intro x hx
+    dsimp only
+    rw [hd hx]
+  have hIpos : 0 ≤ I := by
+    rw [hIvalue]
+    exact intervalIntegral.integral_nonneg hab.le (fun x _ ↦ abs_nonneg (g' x))
+  refine ⟨ne_top_of_le_ne_top ENNReal.ofReal_ne_top hvar.le, ?_⟩
+  rw [hvar, ENNReal.toReal_ofReal hIpos]
+
 /-
 The total variation of `g` on `[a, b]` is bounded by the Riemann-Stieltjes integral of `|g'|` with respect to `id`.
 -/
@@ -1415,12 +1468,8 @@ lemma variation_le_integral_abs_deriv {a b : ℝ} (hab : a < b)
    (hg : ∀ x ∈ Set.Icc a b, HasDerivAt g (g' x) x)
    (hg' : ContinuousOn g' (Set.Icc a b))
    (I : ℝ) (hI : RS.Integ.HasRSIntegral (fun x => |g' x|) id a b I) :
-   (eVariationOn g (Set.Icc a b)).toReal ≤ I := by
-  apply le_of_forall_pos_le_add
-  intro ε hε
-  apply SumDiff.variation_le_of_forall_sumAbsDiff_le hab g (I + ε)
-  intro P
-  apply sumAbsDiff_le_integral_add_eps hab g g' hg I hI ε hε P
+   (eVariationOn g (Set.Icc a b)).toReal ≤ I :=
+  (variation_eq_of_hasRSIntegral_abs_deriv hab g g' hg hg' I hI).2.le
 
 lemma boundedVariationOn_of_forall_sumAbsDiff_le
     {a b : ℝ} (hab : a < b)
@@ -1445,12 +1494,12 @@ lemma boundedVariationOn_of_hasRSIntegral_abs_deriv
   (hg : ∀ x ∈ Set.Icc a b, HasDerivAt g (g' x) x)
   (I : ℝ) (hI : HasRSIntegral (fun x => |g' x|) id a b I) :
   BoundedVariationOn g (Set.Icc a b) := by
-apply boundedVariationOn_of_forall_sumAbsDiff_le hab g I;
-intro P;
--- By the properties of the Riemann-Stieltjes integral, we know that the sum of the absolute differences of g over P is less than or equal to I.
-have h_sum_le_I : ∀ ε > 0, RS.SumDiff.sumAbsDiff g P ≤ I + ε := by
-  exact fun ε a_1 ↦ sumAbsDiff_le_integral_add_eps hab g g' hg I hI ε a_1 P;
-exact le_of_forall_pos_le_add h_sum_le_I
+  apply boundedVariationOn_of_forall_sumAbsDiff_le hab g I;
+  intro P;
+  -- By the properties of the Riemann-Stieltjes integral, we know that the sum of the absolute differences of g over P is less than or equal to I.
+  have h_sum_le_I : ∀ ε > 0, RS.SumDiff.sumAbsDiff g P ≤ I + ε := by
+    exact fun ε a_1 ↦ sumAbsDiff_le_integral_add_eps hab g g' hg I hI ε a_1 P;
+  exact le_of_forall_pos_le_add h_sum_le_I
 
 namespace MVThms
 
@@ -1497,7 +1546,7 @@ lemma exists_integral_abs_deriv
   apply MVThms.Theorem_A1 hab
   · apply ContinuousOn.abs
     exact hg'
-  · exact boundedVariationOn_id
+  · exact BoundedVariationOn.id_Icc a b
 
 namespace MVThms
 
@@ -1510,16 +1559,9 @@ theorem MV_Theorem_A3a
     HasRSIntegral (fun x => |g' x|) id a b I ∧
     BoundedVariationOn g (Set.Icc a b) ∧
     (eVariationOn g (Set.Icc a b)).toReal = I := by
-  obtain ⟨I, hI⟩ := exists_integral_abs_deriv (a := a) (b := b) hab (g' := g') hg'
-  have hg_bv : BoundedVariationOn g (Set.Icc a b) :=
-    boundedVariationOn_of_hasRSIntegral_abs_deriv (a := a) (b := b) hab g g' hg I hI
-  have hVar_le : (eVariationOn g (Set.Icc a b)).toReal ≤ I :=
-    variation_le_integral_abs_deriv (a := a) (b := b) hab g g' hg hg' I hI
-  have hI_le : I ≤ (eVariationOn g (Set.Icc a b)).toReal :=
-    integral_le_variation (a := a) (b := b) hab g g' hg hg_bv I hI
-  refine ⟨I, ?_, hg_bv, ?_⟩
-  · simpa [id] using hI
-  exact (le_antisymm hVar_le hI_le)
+  obtain ⟨I, hI⟩ := exists_integral_abs_deriv hab hg'
+  obtain ⟨hBV, hvar⟩ := variation_eq_of_hasRSIntegral_abs_deriv hab g g' hg hg' I hI
+  exact ⟨I, hI, hBV, hvar⟩
 
 end MVThms
 

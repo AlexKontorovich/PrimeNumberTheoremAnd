@@ -68,13 +68,14 @@ A word about the expected ``rate-limiting-steps'' in each of the approaches.
 
 \chapter{Basic definitions and notation}\label{defs-chapter}
 
-\inputleanmodule{PrimeNumberTheoremAnd.Defs}
+The Mertens function $M(x)=\sum_{n\le x}\mu(n)$ is Tau Ceti's \texttt{TauCeti.moebiusSum}.
 
 
 \chapter{First approach: Wiener-Ikehara Tauberian theorem}\label{wiener-ikehara-chapter}
 
-\section{A Fourier-analytic proof of the Wiener-Ikehara theorem}
-\inputleanmodule{PrimeNumberTheoremAnd.Wiener}
+The Wiener--Ikehara theorem and its Dirichlet-series Fourier identities are supplied
+by Mathlib and Tau Ceti. The prime-number-theorem applications are recorded in
+\texttt{PrimeNumberTheoremAnd.Consequences}.
 
 \chapter{Second approach}\label{second-approach-chapter}
 
@@ -90,7 +91,6 @@ A word about the expected ``rate-limiting-steps'' in each of the approaches.
 \inputleanmodule{PrimeNumberTheoremAnd.SmoothExistence}
 
 \section{Zeta Bounds}
-\inputleanmodule{PrimeNumberTheoremAnd.ZetaConj}
 \inputleanmodule{PrimeNumberTheoremAnd.ZetaBounds}
 
 \section{Proof of Medium PNT}
@@ -105,43 +105,12 @@ A word about the expected ``rate-limiting-steps'' in each of the approaches.
 \section{Hoffstein-Lockhart}
 \inputleanmodule{PrimeNumberTheoremAnd.HoffsteinLockhart}
 
-\section{ZetaBounds}
+\section{Strong PNT}
 \inputleanmodule{PrimeNumberTheoremAnd.StrongPNT}
 
 \chapter{Elementary Corollaries}\label{corollaries-chapter}
 
 \inputleanmodule{PrimeNumberTheoremAnd.Consequences}
-
-\chapter{Explicit estimates}\label{explicit-chapter}
-
-We will try to systematically collect explicit estimates related to the prime number theorem from
-the literature, and formalize them in a modular fashion.  We divide such estimates into four
-classes:
-
-\begin{itemize}
-    \item \emph{Zeta function} explicit estimates: bounds on the zeta function and its zeroes.
-    \item \emph{Primary} explicit estimates: those that are directly control $\psi(x)$ and $M(x)$, usually via information on the zeta function.
-    \item \emph{Secondary} explicit estimates: these are useful general-purpose estimates on
-    functions relating to the primes, such as bounds on the $n$-th prime, or estimates for the prime
-    counting function $\pi(x)$.  These are generally derived from primary estimates and elementary arguments.
-    \item \emph{Tertiary} explicit estimates: these are bespoke applications to particular problems
-    in analytic number theory or combinatorics that often require secondary estimates as input.
-\end{itemize}
-
-In this project we will state the best available zeta and primary estimates known in the literature, and try
-to formalize at least some of them; state the best available secondary estimates known in the
-literature, as well as various tools from passing from primary to secondary estimates, and
-formalize these; and then finally formalize some tertiary estimates as applications of the
-secondary ones.
-
-\inputleanmodule{PrimeNumberTheoremAnd.IEANTN.Mertens}
-
-
-\chapter{Tertiary explicit estimates}\label{tertiary-chapter}
-
-
-\inputleanmodule{PrimeNumberTheoremAnd.IEANTN.Erdos392}
-
 
 \chapter{Iwaniec-Kowalski}\label{IK-chapter}
 

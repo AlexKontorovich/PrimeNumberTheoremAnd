@@ -1,3 +1,8 @@
+> [!IMPORTANT]
+> **The content of the PrimeNumberTheoremAnd repository has now been upstreamed into Mathlib and Tau Ceti, and this repository is no longer being developed. Please update your `lakefile.toml` files to depend on Tau Ceti, and send further development work there.**
+
+---
+
 # PrimeNumberTheoremAnd
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-lightblue.svg)](https://opensource.org/licenses/Apache-2.0)
