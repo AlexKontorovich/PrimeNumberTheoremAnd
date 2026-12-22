@@ -7,7 +7,6 @@ public import Mathlib.Analysis.Normed.Order.Lattice
 public import Mathlib.Order.Interval.Set.Monotone
 public import TauCeti.Analysis.Complex.Rectangle
 
-
 @[expose] public section
 
 open Complex Set Topology

@@ -3,7 +3,6 @@ module
 public import Architect
 import TauCeti.Analysis.Calculus.BumpFunction.Multiplicative
 
-
 public section
 
 
