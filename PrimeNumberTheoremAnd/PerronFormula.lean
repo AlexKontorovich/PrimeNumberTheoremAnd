@@ -12,7 +12,7 @@ inversion. Both cases, Lemma \ref{formulaLtOne} and Lemma \ref{formulaGtOne}, ar
 Tau Ceti by computing the Mellin transform of the cutoff $(1-x)_+$ and applying Mellin inversion.
 -/
 
-attribute [blueprint "formulaLtOne"
+@[blueprint "formulaLtOne"
   (title := "formulaLtOne")
   (statement := /--
   For $\sigma>0$ and $x>0$, we have
@@ -29,9 +29,11 @@ attribute [blueprint "formulaLtOne"
   function $\max(1-x,0)$.
   -/)
   (latexEnv := "lemma")]
-  TauCeti.mellinInv_inv_mul_add_one
+theorem formulaLtOne {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
+    mellinInv c (fun s : ℂ ↦ (s * (s + 1))⁻¹) x = (max (1 - x) 0 : ℝ) := by
+  simpa [ascPochhammer_succ_eval] using TauCeti.mellinInv_inv_ascPochhammer 1 le_rfl hc hx
 
-attribute [blueprint "formulaGtOne"
+@[blueprint "formulaGtOne"
   (title := "formulaGtOne")
   (statement := /--
   For $\sigma>0$ and $x>0$, we have
@@ -46,7 +48,12 @@ attribute [blueprint "formulaGtOne"
   (proof := /-- Apply Lemma \ref{formulaLtOne} at $1/x$. -/)
   (proofUses := ["formulaLtOne"])
   (latexEnv := "lemma")]
-  TauCeti.integral_cpow_div_mul_add_one
+theorem formulaGtOne {c x : ℝ} (hc : 0 < c) (hx : 0 < x) :
+    (∫ t : ℝ, (x : ℂ) ^ ((c : ℂ) + t * Complex.I) /
+      (((c : ℂ) + t * Complex.I) * ((c : ℂ) + t * Complex.I + 1))) =
+      ((2 * Real.pi : ℝ) : ℂ) * (max (1 - x⁻¹) 0 : ℝ) := by
+  simpa [ascPochhammer_succ_eval, hx.ne'] using
+    TauCeti.integral_cpow_div_ascPochhammer 1 le_rfl hc hx.le
 
 blueprint_comment /--
 The two together give the Perron formula.

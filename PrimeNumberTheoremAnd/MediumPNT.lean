@@ -313,7 +313,3 @@ theorem MediumPNT : ∃ c > 0,
   refine mul_le_mul_of_nonneg_left (Real.exp_le_exp.2 ?_) hx0
   have := Real.rpow_le_rpow_of_exponent_le hlog (show (1 : ℝ) / 10 ≤ 1 / 2 by norm_num)
   nlinarith
-
-/-- info: 'MediumPNT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms MediumPNT

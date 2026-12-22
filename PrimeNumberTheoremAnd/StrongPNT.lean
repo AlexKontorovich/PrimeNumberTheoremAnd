@@ -234,7 +234,3 @@ theorem StrongPNT : ∃ c > 0,
       fun (x : ℝ) ↦ x * Real.exp (-c * (Real.log x) ^ ((1 : ℝ) / 2)) := by
   obtain ⟨c, hc, h⟩ := Chebyshev.exists_isBigO_psi_sub_id_mul_exp_neg_mul_sqrt_log
   exact ⟨c, hc, by simpa only [Real.sqrt_eq_rpow] using h.congr_left fun x ↦ by simp⟩
-
-/-- info: 'StrongPNT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
-#guard_msgs in
-#print axioms StrongPNT

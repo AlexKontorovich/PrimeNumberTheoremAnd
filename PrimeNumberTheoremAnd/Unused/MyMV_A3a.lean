@@ -1219,7 +1219,9 @@ lemma swap_diff_le {a b : ℝ} (P : TaggedPartition a b) (j : Fin (P.n + 1)) :
       rcases P with ⟨ ⟨ n, x, hx ⟩, xi, hxi ⟩;
       rcases n with ( _ | n ) <;> norm_num [ Fin.cons ] at *;
       · simp_all +decide [ Fin.snoc ];
-        unfold IPart.IPartition.mesh; aesop;
+        unfold IPart.IPartition.mesh; simp_all;
+        change x 0 ≤ 2 * (0 : ℝ) + x 0
+        simp
       · have := hxi 0; norm_num at *; linarith! [ hx ( show 0 ≤ 1 from Nat.zero_le _ ), IPart.mesh_ge_diff ⟨ n + 1, x, hx, by tauto, by tauto ⟩ 0 ] ;
     · unfold swapTaggedPartition;
       unfold swap_x;

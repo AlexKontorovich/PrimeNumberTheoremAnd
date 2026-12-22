@@ -14,3 +14,14 @@ import PrimeNumberTheoremAnd.ResidueCalcOnRectangles
 import PrimeNumberTheoremAnd.SmoothExistence
 import PrimeNumberTheoremAnd.StrongPNT
 import PrimeNumberTheoremAnd.ZetaBounds
+
+/-! The axiom checks live in this file because it is not a `module`. Inside a `module`,
+`#print axioms` reports imported private theorems as axioms. -/
+
+/-- info: 'MediumPNT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MediumPNT
+
+/-- info: 'StrongPNT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms StrongPNT
