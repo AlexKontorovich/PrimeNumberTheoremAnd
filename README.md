@@ -1,27 +1,18 @@
+> [!IMPORTANT]
+> **The content of the PrimeNumberTheoremAnd repository has now been upstreamed into Mathlib and Tau Ceti, and this repository is no longer being developed. Please update your `lakefile.toml` files to depend on Tau Ceti, and send further development work there.**
+
+---
+
 # PrimeNumberTheoremAnd
-
-This is the Tau Ceti migration fork of [PNT+](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd).
-It uses stock Lean **v4.37.0-rc1** and pins Tau Ceti and its matching Mathlib revision in
-[lake-manifest.json](lake-manifest.json). See [ROADMAPS.md](ROADMAPS.md) for approved migration
-targets, pending roadmap proposals, and scope that still needs human-written specifications.
-
-To build the fork, run `lake exe cache get`, then
-`bash .lake/packages/TauCeti/scripts/lake-cache-get.sh .lake/packages/TauCeti`, then `lake build`.
-The library target checks every Lean source, including `Unused/` experiments.
-The library has no unfinished proofs; a separate compiled-declaration audit verifies
-that it uses only `propext`, `Classical.choice` and `Quot.sound`.
-Fork CI runs the same full source build, restores Tau Ceti artifacts, and checks blueprint metadata.
-
 
 [![License: Apache 2.0](https://img.shields.io/badge/License-Apache_2.0-lightblue.svg)](https://opensource.org/licenses/Apache-2.0)
 [![Blueprint: Paper](https://img.shields.io/badge/Blueprint-Paper-red.svg?logo=github&logoColor=white)](https://AlexKontorovich.github.io/PrimeNumberTheoremAnd/blueprint.pdf)
 [![Blueprint: Website](https://img.shields.io/badge/Blueprint-Website-blue.svg?logo=github&logoColor=white)](https://AlexKontorovich.github.io/PrimeNumberTheoremAnd/blueprint)
 [![Docs: Website](https://img.shields.io/badge/Docs-Website-blue.svg?logo=readthedocs&logoColor=white)](https://AlexKontorovich.github.io/PrimeNumberTheoremAnd/docs)
 
-The objective of this project is to formalize in Lean the Prime Number Theorem (with classical error term), as well as related results such as the Prime Number Theorem in Arithmetic Progressions.  A stretch goal would be to obtain the Chebotarev density theorem.
+The objective of this project is to formalize in Lean the Prime Number Theorem (with classical error term), as well as related results such as the Prime Number Theorem in Arithmetic Progressions.  A stretch goal would be to obtain the Chebotarev density theorem.  We are also hosting the [Integrated Explicit Analytic Number Theory network](https://www.ipam.ucla.edu/news-research/special-projects/integrated-explicit-analytic-number-theory-network/).  A personal log describing the latter project may be [found here](https://github.com/AlexKontorovich/PrimeNumberTheoremAnd/wiki/Terence-Tao's-personal-log).
 
-IEANTN (the Integrated Explicit Analytic Number Theory Network) is excluded from this fork
-and its Tau Ceti migration scope. Its separate project is [teorth/IEANTN](https://github.com/teorth/IEANTN).
+> **IEANTN porting notice (2026-08).** The IEANTN Lean material is being ported to its own repository, [teorth/IEANTN](https://github.com/teorth/IEANTN); the code presently under `PrimeNumberTheoremAnd/IEANTN/` here will be trimmed once the port is complete. In-flight tasks already claimed against open issues in this repo may continue here, but any new IEANTN contribution should be made to [teorth/IEANTN](https://github.com/teorth/IEANTN) instead.
 
 [Here is the blueprint](https://alexkontorovich.github.io/PrimeNumberTheoremAnd/blueprint/) for the project.
 

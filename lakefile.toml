@@ -18,7 +18,7 @@ linter.flexible = true
 [[require]]
 name = "LeanArchitect"
 git = "https://github.com/hanwenzhu/LeanArchitect.git"
-rev = "v4.37.0-rc1"
+rev = "v4.38.0-rc2"
 
 [[require]]
 name = "checkdecls"
@@ -27,12 +27,12 @@ git = "https://github.com/PatrickMassot/checkdecls.git"
 [[require]]
 name = "mathlib"
 git = "https://github.com/leanprover-community/mathlib4.git"
-rev = "31ce06eaadf4a200c0e1407c5f10953cf606b8f8"
+rev = "3b556f815b813d7d43e156c4ffc2c07abb413ce0"
 
 [[require]]
 name = "TauCeti"
 git = "https://github.com/TauCetiProject/TauCeti.git"
-rev = "91605393c18907b1fc127e1cd437538ba3767ebd"
+rev = "6126d8b4e2adda5ea6204123aea00939e34c7212"
 
 [[lean_lib]]
 name = "PrimeNumberTheoremAnd"

@@ -1,8 +1,8 @@
 # Migration status
 
-Updated 1 December 2026. [ROADMAPS.md](ROADMAPS.md) lists the one remaining group, the `arctan` block offered to Mathlib; everything else outside `Unused/` is blueprint glue over Mathlib and Tau Ceti.
+Updated 22 December 2026. [ROADMAPS.md](ROADMAPS.md) lists the one remaining group, the `arctan` block offered to Mathlib; everything else outside `Unused/` is blueprint glue over Mathlib and Tau Ceti.
 
-Pins: Lean **v4.37.0-rc1**, Mathlib **31ce06eaadf4a200c0e1407c5f10953cf606b8f8**, Tau Ceti **91605393c18907b1fc127e1cd437538ba3767ebd**.
+Pins: Lean **v4.38.0-rc2**, Mathlib **3b556f815b813d7d43e156c4ffc2c07abb413ce0**, Tau Ceti **6126d8b4e2adda5ea6204123aea00939e34c7212**.
 
 The 19 Lean files (including the root import file) contain **6,289 lines**; the four `Unused/` files account for **2,758**, leaving **3,531 active lines**. `Unused/` and IEANTN remain outside migration scope.
 
