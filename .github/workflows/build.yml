@@ -38,6 +38,14 @@ jobs:
         with:
           fetch-depth: 0 # Fetch all history for all branches and tags
 
+      - name: Check core import coverage
+        run: |
+          python3 -m unittest discover -s tests -v
+          # Unused is deliberately archived; IEANTN is no longer in this repository.
+          python3 scripts/lean_import_closure.py PrimeNumberTheoremAnd \
+            --check-prefix PrimeNumberTheoremAnd \
+            --exclude-prefix PrimeNumberTheoremAnd.Unused
+
       - name: Install Lean and restore Mathlib
         uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596 # v1.6.0
         with:
