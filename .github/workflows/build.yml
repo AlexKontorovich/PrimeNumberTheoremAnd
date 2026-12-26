@@ -14,29 +14,23 @@ concurrency:
   group: ${{ github.ref }}  # Group runs by the ref (branch or PR)
   cancel-in-progress: true  # Cancel any ongoing runs in the same group
 
-# Sets permissions of the GITHUB_TOKEN to allow deployment to GitHub Pages
 permissions:
-  contents: read          # Read access to repository contents
-  pages: write            # Write access to GitHub Pages
-  id-token: write         # Write access to ID tokens
-  issues: write           # Write access to issues
-  pull-requests: write    # Write access to pull requests
-  actions: write          # Write access to GitHub Actions
+  contents: read
 
 jobs:
   build_project:
     runs-on: ubuntu-latest
     name: Build project
     steps:
-      - name: Cleanup to free disk space
+      - name: Free space for Mathlib and Tau Ceti artifacts
         uses: jlumbroso/free-disk-space@main
         with:
           tool-cache: false
           android: true # saves approximately 12 GB
-          dotnet: false
-          haskell: false
+          dotnet: true
+          haskell: true
           large-packages: false
-          docker-images: false
+          docker-images: true
           swap-storage: false
 
       - name: Checkout project
@@ -47,39 +41,30 @@ jobs:
       - name: Check core import coverage
         run: |
           python3 -m unittest discover -s tests -v
-          # IEANTN has moved to its own repository; Unused is deliberately archived.
+          # Unused is deliberately archived; IEANTN is no longer in this repository.
           python3 scripts/lean_import_closure.py PrimeNumberTheoremAnd \
             --check-prefix PrimeNumberTheoremAnd \
-            --exclude-prefix PrimeNumberTheoremAnd.IEANTN \
             --exclude-prefix PrimeNumberTheoremAnd.Unused
 
-      # LeanCert is a source dependency (no cloud olean cache, unlike Mathlib),
-      # so cache its package directory keyed on the resolved dependency
-      # revisions and toolchain. The git checkout must be cached together with
-      # .lake/build: if Lake has to re-clone the package it rebuilds from
-      # scratch even when build artifacts are present.
-      - name: Restore LeanCert package cache
-        uses: actions/cache@v6
-        with:
-          path: .lake/packages/leancert
-          key: leancert-${{ hashFiles('lake-manifest.json', 'lean-toolchain') }}
-
-      - name: Build the project
+      - name: Install Lean and restore Mathlib
         uses: leanprover/lean-action@50fcf42d2e460296f1a34b402e990d1b24f8b596 # v1.6.0
         with:
           use-github-cache: false
-          build-args: :blueprint
+          build: false
+          test: false
+          lint: false
 
-      - name: Generate upstreaming dashboard
-        uses: leanprover-community/upstreaming-dashboard-action@main
-        with:
-          website-directory: ./home_page
-          project-name: PrimeNumberTheoremAnd
-          include-drafts: true
+      - name: Install cache tooling
+        run: |
+          python3 -m venv "$RUNNER_TEMP/pnt-cache-tools"
+          "$RUNNER_TEMP/pnt-cache-tools/bin/python" -m pip install uv==0.13.5
+          echo "$RUNNER_TEMP/pnt-cache-tools/bin" >> "$GITHUB_PATH"
 
-      - name: Compile blueprint and documentation
-        uses: leanprover-community/docgen-action@main
-        with:
-          blueprint: true
-          homepage: home_page
-          references: 'blueprint/src/references.bib'
+      - name: Restore Tau Ceti artifacts
+        run: bash .lake/packages/TauCeti/scripts/lake-cache-get.sh .lake/packages/TauCeti
+
+      - name: Check every retained Lean module
+        run: lake build
+
+      - name: Check blueprint metadata
+        run: lake build :blueprint

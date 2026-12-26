@@ -1,109 +1,27 @@
-module
 
-public import PrimeNumberTheoremAnd.Auxiliary
-public import PrimeNumberTheoremAnd.Backlund.ZeroCountCrude
-public import PrimeNumberTheoremAnd.BorelCaratheodory
-public import PrimeNumberTheoremAnd.BrunTitchmarsh
-public import PrimeNumberTheoremAnd.Consequences
-public import PrimeNumberTheoremAnd.Defs
-public import PrimeNumberTheoremAnd.EulerMaclaurin
-public import PrimeNumberTheoremAnd.EulerMascheroniBounds
-public import PrimeNumberTheoremAnd.Fourier
-public import PrimeNumberTheoremAnd.GeneralMeromorphic
-public import PrimeNumberTheoremAnd.HadamardFactorization
-public import PrimeNumberTheoremAnd.HoffsteinLockhart
-public import PrimeNumberTheoremAnd.IEANTN.Erdos392
-public import PrimeNumberTheoremAnd.IEANTN.Mertens
-public import PrimeNumberTheoremAnd.IwaniecKowalskiCh1
-public import PrimeNumberTheoremAnd.LaplaceInversion
-public import PrimeNumberTheoremAnd.Mathlib.Algebra.Notation.Support
-public import PrimeNumberTheoremAnd.Mathlib.Algebra.Order.Floor.Ring
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Calculus.Deriv.Polynomial
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Asymptotics.Asymptotics
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Asymptotics.Uniformly
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.AbsMax
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.Basic
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.BorelCaratheodory
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.CanonicalDecomposition
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.CanonicalProduct
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.CartanBound
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.CartanInverseFactorBound
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.CartanMajorantBound
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.CartanProductBound
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.CauchyIntegral
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.Convex
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.Divisor
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.DivisorComplement
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.DivisorConvergence
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.DivisorFiber
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.DivisorIndex
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.DivisorPartialProductFactor
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.DivisorQuotientConvergence
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.DivisorQuotientRemovable
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.DivisorUnits
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.ExpPoly
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.ExpPoly.Growth
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.HadamardFactorization
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.HadamardFactorization.Growth
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.HadamardFactorization.Order
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.HadamardFactorization.Summability
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.LocallyUniformLimit
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.Norm
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.Trigonometric
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.ValueDistribution.LogCounting.Basic
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.ValueDistribution.LogCounting.Growth
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Complex.WeierstrassFactor
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Meromorphic.DivisorHolomorphic
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.Meromorphic.DivisorSupport
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.CompletedXi
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Exp
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Gamma.DigammaSeries
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Gamma.GammaStirlingAux
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Gamma.IntegralBounds
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Gamma.StripBounds
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.GammaBounds
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Log.Basic
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Log.Dyadic
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Log.ExpGrowth
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Log.PosLog
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Pow.Deriv
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Pow.Real
-public import PrimeNumberTheoremAnd.Mathlib.MeasureTheory.Integral.IntegrableOn
-public import PrimeNumberTheoremAnd.Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.AbelSummation
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.RiemannZeta
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.RiemannZetaAbelContinuation
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.RiemannZetaAbelKernel
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.RiemannZetaConvexity
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.RiemannZetaPartialSum
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.RiemannZetaStripBound
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.RiemannZetaValues
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.ZetaFiniteOrder
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.ZetaFunctionalEquation
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.AuxResults
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Basic
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.Selberg
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Sieve.SelbergBounds
-public import PrimeNumberTheoremAnd.Mathlib.Topology.MetricSpace.Annulus
-public import PrimeNumberTheoremAnd.Mathlib.Topology.MetricSpace.Cauchy
-public import PrimeNumberTheoremAnd.MediumPNT
-public import PrimeNumberTheoremAnd.MellinCalculus
-public import PrimeNumberTheoremAnd.PerronFormula
-public import PrimeNumberTheoremAnd.Rectangle
-public import PrimeNumberTheoremAnd.RectangleArgumentPrinciple
-public import PrimeNumberTheoremAnd.ResidueCalcOnRectangles
-public import PrimeNumberTheoremAnd.SincKernelErrorBounds
-public import PrimeNumberTheoremAnd.SmoothExistence
-public import PrimeNumberTheoremAnd.Sobolev
-public import PrimeNumberTheoremAnd.StrongPNT
-public import PrimeNumberTheoremAnd.Wiener
-public import PrimeNumberTheoremAnd.ZetaBounds
-public import PrimeNumberTheoremAnd.ZetaConj
+import PrimeNumberTheoremAnd.Consequences
+import PrimeNumberTheoremAnd.GeneralMeromorphic
+import PrimeNumberTheoremAnd.HadamardFactorization
+import PrimeNumberTheoremAnd.HoffsteinLockhart
+import PrimeNumberTheoremAnd.IwaniecKowalskiCh1
+import PrimeNumberTheoremAnd.LaplaceInversion
+import Mathlib.MeasureTheory.Integral.IntegrableOn
+import PrimeNumberTheoremAnd.MediumPNT
+import PrimeNumberTheoremAnd.MellinCalculus
+import PrimeNumberTheoremAnd.PerronFormula
+import PrimeNumberTheoremAnd.Rectangle
+import PrimeNumberTheoremAnd.ResidueCalcOnRectangles
+import PrimeNumberTheoremAnd.SmoothExistence
+import PrimeNumberTheoremAnd.StrongPNT
+import PrimeNumberTheoremAnd.ZetaBounds
 
+/-! The axiom checks live in this file because it is not a `module`. Inside a `module`,
+`#print axioms` reports imported private theorems as axioms. -/
 
-public import PrimeNumberTheoremAnd.Mathlib.Analysis.SpecialFunctions.Gamma.CriticalLineDecay
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.Chebyshev
-public import PrimeNumberTheoremAnd.Mathlib.NumberTheory.LSeries.RiemannZetaHadamard
-public import PrimeNumberTheoremAnd.Tactic.Simprocs
+/-- info: 'MediumPNT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms MediumPNT
+
+/-- info: 'StrongPNT' depends on axioms: [propext, Classical.choice, Quot.sound] -/
+#guard_msgs in
+#print axioms StrongPNT
